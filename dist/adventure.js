@@ -1,0 +1,186 @@
+import * as T from 'three'
+import {GLTFLoader} from './GLTFLoader.js'
+import {people,shops,relics,places,tales,localities,chronicle} from './chronicle.js'
+const V=T.Vector3,{abs,min,max,sin,cos,hypot,atan2,PI}=Math
+const $=s=>document.querySelector(s)
+const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,data,save,enemies,boxes}){
+ const story=chronicle(data,save),locations=new Map(),interiors=[],roomFile=await new GLTFLoader().loadAsync('rooms.glb')
+ const {makeNPC}=await import('./npc.js')
+ let room=-1,focus=null,chosen=-1,viewQuest=story.s.track
+ function add(key,title,x,z,inside=-1,obj=null){
+  let p=inside===-1?new V(x,land.floorY(x,z),z):new V(x,0,z)
+  let label=document.createElement('span');label.hidden=true;$('#markers').append(label)
+  let marker={key,p,title,inside,obj,label}
+  locations.set(key,marker)
+  return marker
+ }
+ for(let [i,[name,key,x,z,angle,scale]] of shops.entries()){
+  const room=new T.Scene(),mesh=roomFile.scene.getObjectByName(key)
+  room.userData.indoor=true;room.name=key;room.background=new T.Color(0x483a32)
+  mesh.userData.fixed=true
+  mesh.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.material.side=T.DoubleSide;o.material.roughness=.78}})
+  room.add(mesh,new T.HemisphereLight(0xfff1d4,0xbec7f2,1.42))
+  let sun=new T.DirectionalLight(0xffecd1,1.05);sun.position.set(-3,5,3);sun.castShadow=true;sun.shadow.normalBias=.018;sun.shadow.mapSize.set(1024,1024);room.add(sun)
+  for(let [u,y,w,l,c] of [[0,3.7,.2,17,0xffdc94],[-2.6,3.1,-1.7,9,0xffc57a],[2.6,3.1,1.7,11,0xffe6b7],[2.6,2.5,-1.7,6,0xaccfff]]){
+   let light=new T.PointLight(c,l,9,2);light.position.set(u,y,w);room.add(light)
+  }
+  interiors.push(room)
+  let entry=add('d'+i,name,x+sin(angle)*scale*3.65,z+cos(angle)*scale*3.65)
+  entry.yaw=angle
+  entry.out=ready(x+sin(angle)*(3.13*scale+2.8),z+cos(angle)*(3.13*scale+2.8),.53)
+  add('x'+i,'返回云栖镇',0,4.68,i)
+ }
+ for(let [i,x,z,j] of [[0,-1.9,32.2,-1],[1,0,-1.85,0],[2,0,-1.85,1],[3,0,-1.85,2],[4,-19,72,-1],[5,-43,12,-1]]){
+   let actor=makeNPC(i),a=add('n'+i,people[i][0],x,z,j,actor)
+   actor.userData.npc=true;actor.userData.cpuDistance=29
+   actor.position.copy(a.p);(j===-1?scene:interiors[j]).add(actor)
+ }
+ for(let [i,[title,x,z]] of relics.entries())add('l'+i,title,x,z)
+ function relevant(i=story.s.track,fromMap=false){
+   let key=story.route(i)
+   if(!key)return null
+   let target=locations.get(key)
+   if(key==='boss')target={p:enemies[6].p,key,inside:-1,title:'守夜星灵'}
+   if(key==='forest'||key==='treasure'){
+    let list=key==='forest'?enemies.filter(e=>[4,5,9].includes(e.i)&&e.hp>0):boxes.filter(b=>!data.looted.includes(b.i))
+    let obj=list.sort((a,b)=>dist(a.p,pos)-dist(b.p,pos))[0]
+    target={p:obj?.p||locations.get('n5').p,key,inside:-1,title:key==='forest'?(obj?'林地星灵':'等待星灵重现'):'未开启的宝箱'}
+   }
+   if(target&&fromMap)return target.inside!==-1?locations.get('d'+target.inside):target
+   if(target&&target.inside!==room)return locations.get(room===-1?'d'+target.inside:'x'+room)
+   return target
+ }
+ function nearest(){
+   let found=null,least=100
+   for(let a of locations.values()){
+    if(a.inside!==room)continue
+    let d=dist(a.p,pos),limit=a.key[0]==='d'?2.65:a.key[0]==='x'?2.1:2.75
+    if(abs(a.p.y-pos.y)<2.45&&d<least&&d<limit){found=a;least=d}
+   }
+   return found
+ }
+ function drawMarkers(){
+  let target=relevant()
+  for(let a of locations.values()){
+   let d=dist(a.p,pos),label=a.label,primary=a===target
+   let available=story.entries(a.key).length>0
+   let inRange=room===a.inside&&d<(a.obj?12:a.key[0]==='d'?19:10)
+   label.hidden=true
+   if(!inRange&&!primary||focus)continue
+   if(!primary&&d<1.1)continue
+   let p=a.p.clone();p.y+=a.obj?2.06:a.key[0]==='l'?2.95:2.6;p.project(camera)
+   if(p.z<0||p.z>1||abs(p.x)>.94||p.y>.92||p.y<-.8)continue
+   label.hidden=false;label.className=primary?'primary':available?'available':''
+   label.style.left=(p.x+1)*50+'%';label.style.top=(1-p.y)*50+'%'
+   const text=(primary?'✦　':available?'◇　':'')+a.title
+   if(label.textContent!==text)label.textContent=text
+  }
+ }
+ function animate(t,dt){
+   for(let a of locations.values())if(a.obj){
+    let visible=a.inside===room&&dist(pos,a.p)<31
+    a.obj.visible=visible;if(!visible)continue
+    let desired=dist(pos,a.p)<6?atan2(pos.x-a.p.x,pos.z-a.p.z):.25*sin(.5*t)
+    let diff=desired-a.obj.rotation.y
+    a.obj.rotation.y+=atan2(sin(diff),cos(diff))*min(1,dt*6)
+    a.obj.userData.talk(t,focus===a)
+   }
+ }
+ function wall(x,z,y=0,cam=false){
+  if(room<0)return false
+  if(cam)return abs(x)>3.45||abs(z)>4.23||y>4.25||y<.16||abs(x)>2&&y<2.4||z<-2.92&&y<2.65
+  return abs(x)>1.69||z< -2.61||z>3.66
+ }
+ function occupied(x,z,r=.62){
+  for(let a of locations.values())if(a.obj&&room===a.inside&&hypot(x-a.p.x,z-a.p.z)<r)return true
+  return false
+ }
+ function switchRoom(n,hero){
+   const prev=room;room=n
+   let yaw=0
+   if(n>=0){
+    interiors[n].add(hero);pos.set(-1.08,0,.25)
+    const visited=data.rooms??=[];if(!visited.includes(n)){visited.push(n);save()}
+   }else if(prev>=0){
+     let a=locations.get('d'+prev);scene.add(hero);pos.copy(a.out);yaw=a.yaw+PI
+   }
+   hero.rotation.y=yaw
+   document.body.classList.toggle('indoors',n>=0)
+   for(let e of enemies)e.bar.hidden=true
+   for(let a of locations.values())a.label.hidden=true
+   return yaw
+ }
+ function prompt(a){
+  if(!a)return ''
+  let labels={d:'进入',n:'交谈 · ',l:'调查',x:''}
+  return labels[a.key[0]]+a.title
+ }
+ function dialogue(a,i=-1){
+  focus=a;chosen=i
+  let n=+a.key.slice(1),who=a.obj?people[n]:[a.title,'调查',['铜盘上刻着星座的名字，镜筒朝着北方。','蓝色晶体发出低沉的回响。','微风吹过金铃，铃下是一层细砂。'][n]]
+  let choices=story.entries(a.key),current=i>=0?story.current(i):null
+  const pending=tales.findIndex((_,j)=>story.current(j)?.[0]===a.key&&!story.can(j))
+  let say=current?.[2]??(pending>=0?'还差一点，等你回来再聊吧。'+story.goal(pending):who[2])
+  if(!current&&choices.length)say=['风里有封信，等了好久，才等到你。','欢迎来到风笛旅店。要喝碗热汤，还是有信要交给我？','这边请，小心别碰倒那架星盘。','来看看这批新出窑的瓷器吧。','再过两次潮水，我又要出航了。','轻一点，别惊了树上的雀儿。'][n]
+  let opts=current?action('commit',current[3],i,'gold'):choices.map(j=>action('topic',(j?'支线':'主线')+' · '+tales[j].title,j,j?'':'gold')).join('')
+  if(!current&&a.key==='n1')opts+=action('rest','喝碗热汤')
+  $('#speech').innerHTML='<article><h2>'+who[0]+' <small>　'+who[1]+'</small></h2><p>'+say+'</p><div class="row">'+opts+action('close',current?'稍后再来':'离开','','leave')+'</div></article>'
+  $('#speech').hidden=false
+ }
+ function open(a){
+  let choices=story.entries(a.key)
+  dialogue(a,choices.length===1&&a.key!=='n1'?choices[0]:-1)
+ }
+ function talkCamera(cam,hero){
+  if(!focus?.obj)return false
+  let p=focus.p,d=pos.clone().sub(p).setY(0)
+  if(d.length()<.01)d.set(0,0,1)
+  d.normalize();let right=new V(d.z,0,-d.x)
+  const gaze=p.clone().add(new V(0,1.04,0))
+  let eye=p.clone().addScaledVector(d,2.16).addScaledVector(right,.58)
+  eye.y=p.y+1.54
+  for(let i=0;i<6;i++){
+   if(room>=0?!wall(eye.x,eye.z,eye.y,true):!land.blocked(eye.x,eye.z,eye.y,.1,true)&&land.floorY(eye.x,eye.z)<eye.y-.18)break
+   eye.lerp(gaze,.135)
+  }
+  hero.visible=false;cam.position.copy(eye);cam.lookAt(gaze);cam.updateMatrixWorld();return true
+ }
+ function routeFor(i){
+   const r=story.route(i)
+   if(['n1','n2','n3'].includes(r))return +r[1]-1
+   return -1
+ }
+ function log(i=story.s.track){
+  viewQuest=i
+  let q=tales[i],n=story.s.steps[i],active=story.current(i),key=story.route(i),index=localities[key]??(key==='forest'?3:null)
+  const body='<div class="chapters">'+tales.map((item,j)=>'<button data-do="page" data-n="'+j+'" class="'+(j===i?'picked':'')+'"><small>'+(j?'支线':'主线')+'　'+(story.done(j)?'✓ 已完成':story.s.track===j?'正在追踪':story.s.steps[j]?'进行中':'可接取')+'</small>'+item.title+'</button>').join('')+'</div>'
+  let destination=routeFor(i)
+  let list=q.steps.map(([target,label],j)=>'<li class="'+(j<n?'passed':j===n?'pending':'')+'">'+(j<n?'✓　':j===n?'✦　':'◇　')+(j===n?story.goal(i):label)+'</li>').join('')
+  return '<div class="split log">'+body+'<article><h2>'+q.title+'</h2><p>'+q.intro+'</p><ul>'+list+'</ul><p class="prize">'+(active?'完成奖励':'已领取')+'　星晶 × '+q.money+'　阅历 × '+q.xp+'</p><div class="row">'+(active?action('follow','追踪目标',i,'gold')+(destination>=0?action('doorway','前往'+shops[destination][0],destination):index!=null?action('guide','传送至'+places[index],index):action('map','查看地图')):'')+'</div></article></div>'
+ }
+ function summary(){
+  let i=story.s.track,target=relevant(i)
+  if(!target)return ['海岸漫游','任务已完成 · 宝箱 '+data.looted.length+'/'+boxes.length]
+  let desc=target.key.startsWith('d')?'进入'+target.title:target.key.startsWith('x')?'返回云栖镇':story.goal(i)
+  return [tales[i].title,desc+' · '+Math.ceil(dist(target.p,pos))+' m']
+ }
+ function symbols(ctx,s,big){
+  ctx.save()
+  for(let a of locations.values()){
+   if(a.inside!==-1)continue
+   let x=a.p.x*s,y=a.p.z*s
+   ctx.beginPath();ctx.arc(x,y,a.key[0]==='d'?8:5,0,PI*2);ctx.fillStyle=a.key[0]==='d'?'#fff5dd':'#c6ffea';ctx.fill();ctx.strokeStyle='#22465b';ctx.lineWidth=2;ctx.stroke()
+  }
+  let target=relevant(story.s.track,true)
+  if(target){
+    let {x,z}=target.p;ctx.translate(x*s,z*s)
+    ctx.fillStyle='#ffcf50';ctx.strokeStyle='#744022';ctx.lineWidth=2
+    ctx.beginPath();for(let i=0;i<8;i++){let r=i%2?6:17;ctx.lineTo(cos(i*PI/4)*r,sin(i*PI/4)*r)}ctx.closePath();ctx.fill();ctx.stroke()
+  }
+  ctx.restore()
+ }
+ return {story,locations,relevant,nearest,drawMarkers,animate,wall,occupied,switchRoom,prompt,open,dialogue,talkCamera,log,summary,symbols,
+   get room(){return room},get area(){return interiors[room]||scene},get name(){return shops[room]?.[0]},get focus(){return focus},get chosen(){return chosen},get page(){return viewQuest},
+   clear(){focus=null;chosen=-1;$('#speech').hidden=true}}
+}

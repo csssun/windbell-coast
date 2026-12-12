@@ -1,0 +1,12 @@
+{
+  "name": "windbell-coast",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/verify.mjs",
+    "test": "node check.mjs",
+    "start": "node scripts/serve.mjs"
+  }
+}
