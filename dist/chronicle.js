@@ -1,3 +1,4 @@
+import {regions,regionOf,wardens,chapters,devices} from './errands.js'
 // A step is committed only by a conversation choice, a site interaction, or
 // the combat event named in the step. All completed steps persist by index.
 export const people=[
@@ -44,30 +45,55 @@ export const tales=[
  ['n5','击败 2 只林地魔物后找柯伯','听见了吗？是蜜蜂！今年的蜂蜜一定很甜。下回路过，记得来尝尝。','向柯伯报平安','forest']
  ]}
 ]
+people.push(...wardens)
+places.push('栖霞阁',...regions.map(v=>v[0]),...regions.map(v=>v[3]))
+relics.push(...devices)
+for(let r=0;r<regions.length;r++){
+ localities['n'+(6+r*2)]=7+r
+ localities['n'+(7+r*2)]=10+r
+ for(let j=0;j<3;j++)localities['l'+(3+r*3+j)]=7+r
+ localities['hunt'+r]=7+r
+}
+tales[0].main=true
+tales.push(...chapters)
 export function chronicle(data,save){
- const s=data.story??={steps:[0,0,0,0,0],track:0,forest:0}
+ const s=data.story??={steps:[],track:0,forest:0}
+ // Extend old save files in-place. Never reorder or reissue old rewards.
+ s.steps??=[]
+ for(let i=0;i<tales.length;i++)s.steps[i]??=0
+ s.hunts??=[0,0,0]
+ s.forest??=0
  const current=i=>tales[i]?.steps[s.steps[i]]
  const done=i=>!current(i)
+ const locked=i=>tales[i]?.after!=null&&!done(tales[i].after)
+ const next=()=>tales.findIndex((q,i)=>q.main&&!done(i)&&!locked(i))
+ if(done(s.track)||locked(s.track)){
+  const first=next(),any=tales.findIndex((_,i)=>!done(i)&&!locked(i))
+  s.track=first>=0?first:Math.max(0,any)
+ }
  function count(i){
   const c=current(i)?.[4]
+  if(c?.startsWith('hunt'))return [s.hunts[+c.slice(4)],2]
   return c==='chests'?[Math.min(data.looted.length,3),3]:c==='forest'?[s.forest,2]:[0,0]
  }
- function can(i){let [v,n]=count(i);return !!current(i)&&v>=n}
+ function can(i){let [v,n]=count(i);return !locked(i)&&!!current(i)&&v>=n}
  function route(i=s.track){
   let step=current(i)
-  if(!step)return null
-  if(step[4]==='chests'&&!can(i))return 'treasure'
-  if(step[4]==='forest'&&!can(i))return 'forest'
+  if(!step||locked(i))return null
+  if(!can(i))return step[4]==='chests'?'treasure':step[4]
   return step[0]
  }
  function goal(i=s.track){
+  if(locked(i))return '先完成「'+tales[tales[i].after].title+'」'
   let [v,n]=count(i)
-  return current(i)?current(i)[1]+(n?'　'+v+'/'+n:''):'已完成'
+  if(!current(i))return '已完成'
+  if(current(i)[4]?.startsWith('hunt')&&v===n)return current(i)[1].split('，再')[1]
+  return current(i)[1]+(n?'　'+v+'/'+n:'')
  }
  function entries(key){
   return tales.map((q,i)=>i).filter(i=>current(i)?.[0]===key&&can(i)).sort((a,b)=>(a===s.track?-1:b===s.track?1:a-b))
  }
- function track(i){if(done(i))return;s.track=i;save()}
+ function track(i){if(done(i)||locked(i))return;s.track=i;save()}
  function advance(i,key){
   let q=tales[i]
   if(!q||current(i)?.[0]!==key||!can(i))return ''
@@ -76,8 +102,9 @@ export function chronicle(data,save){
   if(done(i)){
    data.money+=q.money;data.xp+=q.xp
    res=q.title+' 完成　星晶 +'+q.money+'　阅历 +'+q.xp
-   const active=tales.findIndex((_,j)=>s.steps[j]>0&&!done(j))
-   s.track=active<0?Math.max(0,tales.findIndex((_,j)=>!done(j))):active
+   const active=tales.findIndex((_,j)=>s.steps[j]>0&&!done(j)&&!locked(j))
+   const chapter=next()
+   s.track=q.main&&chapter>=0?chapter:active>=0?active:chapter>=0?chapter:Math.max(0,tales.findIndex((_,j)=>!done(j)&&!locked(j)))
   }
   save();return res
  }
@@ -86,6 +113,14 @@ export function chronicle(data,save){
   if(route(4)==='forest'&&[4,5,9].includes(e.i)){
    s.forest++;save();return '林地魔物　'+s.forest+'/2'+(s.forest===2?'　回去找柯伯':'')
   }
+  const r=regionOf(e)
+  if(r>=0){
+   const i=tales.findIndex((_,j)=>route(j)==='hunt'+r)
+   if(i>=0){
+    s.hunts[r]++;save()
+    return s.hunts[r]===2?goal(i):regions[r][0]+'魔物　'+s.hunts[r]+'/2'
+   }
+  }
  }
- return {s,current,can,done,route,entries,goal,advance,track,kill}
+ return {s,current,can,done,locked,route,entries,goal,advance,track,kill}
 }

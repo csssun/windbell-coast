@@ -1,3 +1,4 @@
+import {anchors,expansion,approach,outside,roadReserve,horizon} from './archipelago.js'
 import {causeway,deck} from './causeway.js'
 import {pavilion} from './pavilion.js'
 import {grove} from './grove.js'
@@ -13,10 +14,14 @@ export const clamp=(x,a=0,b=1)=>min(b,max(a,x))
 function smooth(a,b,v){const f=clamp((v-a)/(b-a));return f*f*(3-2*f)}
 let seed=7433
 const r=()=> (seed=seed*16807%2147483647)/2147483647
-export const spots=[['风铃坡',0,36],['云栖镇',-6,-14],['观潮岬',15,13],['琥珀林',-49,12],['眠星遗迹',-59,-50],['白帆湾',-21,74],['栖霞阁',15.7,31]]
+export const spots=[['风铃坡',0,36],['云栖镇',-6,-14],['观潮岬',15,13],['琥珀林',-49,12],['眠星遗迹',-59,-50],['白帆湾',-21,74],['栖霞阁',15.7,31],...anchors]
 export const road=z=> -6+smooth(-4,33,z)*6+2.8*sin((z-36)*.175)*smooth(-4,16,z)
 const gauss=(x,z,w,d=w)=>exp(-((x/w)**2+(z/d)**2))
 export function ground(x,z){
+ if(x*x+z*z>130*130)return outside(x,z)
+ return mainland(x,z)
+}
+function mainland(x,z){
  let b=sin(.123*x+.07*z)*1.1+sin(.12*z)*1.3+.53*sin(.34*x+.14*z)*cos(z*.24)
  let shore=7+6*sin(z*.12)+10*sin(z*.05)+8*gauss(0,z-37,5,17)
  let y=4.1+9*gauss(x+5,z-38,27,24)+5*gauss(x+29,z+33,23)+b+18*gauss(x+77,z-2,28,80)+12*gauss(x+33,z-86,34,22)
@@ -29,7 +34,7 @@ export function ground(x,z){
  y+=smooth(28,14,hypot(x,z-36))*(12.2+2.3*sin((z-32)*.117)+.5*sin(x*.42)*sin(z*.28)-y)
  const apron=smooth(11.5,14.15,x)*smooth(22,16,x)*smooth(4.8,2.45,abs(z-31))
  y+=(12.15-.72*max(0,x-15.36)-y)*apron
- return y
+ return (z<-59||z>86||x<-84)?approach(x,z,y):y
 }
 function trail(x,z){return min(abs(x-road(z))+max(0,abs(z-17)-53),abs(z+18)+max(0,abs(x+13)-14),hypot(x+6,z+17)*.35)}
 export async function world(scene,cpu){
@@ -88,7 +93,10 @@ export async function world(scene,cpu){
  for(let i=0;i<5;i++)add('Fence',5+i*1.15,34-i*2.76,1.17)
  add('Gate',-58,-54);add('Tower',-65,-60,.35,.73)
  const wave=market(scene,ground,obstacles,cpu)
+ let atlas
  function blocked(x,z,y=-50,pad=.38,cam=false){
+   if(atlas&&atlas.blocked(x,z,y,pad))return true
+   if(x*x+z*z>130*130)return false
    // Gate soffits have to admit a walking character but stop a rising camera.
    for(let [a,b,s] of [[-6,-2,.87],[-58,-54,1]]){
      if(abs(x-a)<2.6*s+pad&&abs(z-b)<1.75*s+pad&&y+(cam?.2:1.84)>ground(a,b)+(4.85-.26*abs(x-a))*s)return true
@@ -107,8 +115,8 @@ export async function world(scene,cpu){
  let a=g.attributes.position,col=new Float32Array(a.count*3)
  let green=new T.Color(0x83bb43),lime=new T.Color(0xc8d756),teal=new T.Color(0x419559),sand=new T.Color(0xf8de9b),path=new T.Color(0xe7bd7e),rock=new T.Color(0x879998),stone=new T.Color(0xd4c1a4),c=new T.Color
  for(let i=0;i<a.count;i++){
-   let x=a.getX(i),z=a.getZ(i),y=ground(x,z),j=trail(x,z),m=.52*sin(x*.71+z*.35)+.45*sin(x*.21-z*.59)+.4*sin(x*.18+z*.13)
-   let slope=hypot(ground(x+.4,z)-y,ground(x,z+.4)-y)*2.5
+   let x=a.getX(i),z=a.getZ(i),y=mainland(x,z),j=trail(x,z),m=.52*sin(x*.71+z*.35)+.45*sin(x*.21-z*.59)+.4*sin(x*.18+z*.13)
+   let slope=hypot(mainland(x+.4,z)-y,mainland(x,z+.4)-y)*2.5
    c.copy(green).lerp(m>0?lime:teal,clamp(abs(m)*.64)).lerp(rock,smooth(.61,1.15,slope))
    c.lerp(sand,smooth(2,.42,y)).lerp(z<-1?stone:path,smooth(2.3,1.25,j+.27*sin(.9*z)+r()*.45))
    c.multiplyScalar(.88+.2*r());a.setY(i,y);c.toArray(col,i*3)
@@ -152,13 +160,14 @@ export async function world(scene,cpu){
  const reserved=[[-58,-53,2.6],[-56,-51,1.2],[17,11,1.25],[-48,10,1.4],[-56,-48,1.65],[-46.87,11.88,1.5],[-43,12,1.6],[-19,72,1.65],[-49,12,1.4],[-1.9,32.2,.75]]
  for(let list of [trees,rocks,grass])for(let i=list.length-1;i>=0;i--){
    let [x,z,scale]=list[i],radius=(list===trees?.48:list===rocks?.98:0)*scale
-   if(x>12-radius&&x<36+radius&&abs(z-31)<3.26+radius||reserved.some(([a,b,r])=>hypot(x-a,z-b)<radius+r)){
+   if(roadReserve(x,z,radius)||x>12-radius&&x<36+radius&&abs(z-31)<3.26+radius||reserved.some(([a,b,r])=>hypot(x-a,z-b)<radius+r)){
      if(list!==grass){let j=obstacles.findIndex(o=>o[0]===x&&o[1]===z);if(j>=0)obstacles.splice(j,1)}
      list.splice(i,1)
    }
  }
  for(let [x,z,w,h] of [[-56,-51,.49,2.4],[17,11,.61,2.55],[-48,10,.75,3.3]])obstacles.push([x,z,w,w,h,0,true])
  causeway(scene,cpu,ground,obstacles);pavilion(scene,cpu)
+ atlas=expansion(scene,cpu,mat)
  const wind=flora(scene,ground,trees,rocks,grass)
  // Use the same triangle and barycentric coordinates as the rendered ground.
  function floorY(x,z){
@@ -166,7 +175,7 @@ export async function world(scene,cpu){
     const i=Math.floor(X),j=Math.floor(Z),u=X-i,v=Z-j,k=j*(n+1)+i
     let a=g.attributes.position
     const landY=u+v<=1?a.getY(k)*(1-u-v)+a.getY(k+1)*u+a.getY(k+n+1)*v:a.getY(k+n+2)*(u+v-1)+a.getY(k+1)*(1-v)+a.getY(k+n+1)*(1-u)
-    return max(landY,deck(x,z))
+    return atlas.floorY(x,z,max(landY,deck(x,z)))
  }
 
  // Eroded limestone peaks form a ring beyond the traversable coast.
@@ -176,6 +185,9 @@ export async function world(scene,cpu){
   const slate=new T.Color(0x324867),shale=new T.Color(0x8287a2),chalk=new T.Color(0xc8bba5),grassTint=new T.Color(0x79ae54),pine=new T.Color(0x145452),ice=new T.Color(0xfffbef)
   const cliffs=new T.MeshLambertMaterial({vertexColors:true})
   function outcrop(x,z,w,h,angle,kind){
+   if(horizon(x,z,w*1.24)){
+    const k=433/hypot(x,z);x*=k;z*=k
+   }
    const crag=kind===0,coast=kind===2
    const m=new T.BufferGeometry(),ps=[],cs=[],ids=[]
    const n=cpu?24:45,levels=cpu?13:22,phi=rand()*6,lean=rand()*.42-.21
@@ -245,7 +257,8 @@ export async function world(scene,cpu){
   }
  }
  const rustle=grove(scene,cpu,ground)
- return {blocked,floorY,huts,trees,update(t){
+ return {blocked,floorY,huts,trees,update(t,p){
+   atlas.update(t,p)
    rustle(t);monuments(t);sail(t);wave(t);wind(t);for(let b of mills)if(b)b.rotation.z=t*.33
    birds.forEach((o,i)=>{let u=t*.17+i*.44;o.position.set(12+23*sin(u),17+i*.7+sin(t+i),-18+cos(u)*17+i*.7);o.rotation.y=u-PI/2;o.children.forEach((b,k)=>b.rotation.z=(k-.5)*sin(t*4+i))})
  }}

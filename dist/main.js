@@ -56,7 +56,7 @@ function cameraStep(){
 function render(){
  hero.position.copy(pos)
  if(!adv.talkCamera(camera,hero))cameraStep()
- if(adv.room<0){land.update(t);sky(t)}
+ if(adv.room<0){land.update(t,pos);sky(t)}
  renderer.render(adv.area,camera);adv.drawMarkers()
 }
 import {warning,habits} from './encounter.js'
@@ -95,12 +95,12 @@ function ready(x,z,rad=.5){
  }
  return new V(x,ground(x,z),z)
 }
-const boxes=[[2.1,31.7,0],[-9,-17,1],[10,7,1],[-18,19,0],[-48,8,2],[-57,-58,2],[-20,75,1],[6,48,0],[-33,-12,1],[-44,47,0],[-4,-43,2],[-68,32,1],[-84,-8,2],[-16,56,0],[-32,2,0],[-8,-6,0],[-23,-29,1],[-34,78,2]].map(([x,z,type],i)=>{
+const boxes=[[2.1,31.7,0],[-9,-17,1],[10,7,1],[-18,19,0],[-48,8,2],[-57,-58,2],[-20,75,1],[6,48,0],[-33,-12,1],[-44,47,0],[-4,-43,2],[-68,32,1],[-84,-8,2],[-16,56,0],[-32,2,0],[-8,-6,0],[-23,-29,1],[-34,78,2],[-57,-227,0],[-1,-206,1],[26,-267,1],[-90,-252,2],[-26,-301,2],[-67,-190,1],[-279,17,0],[-223,38,1],[-196,-23,1],[-312,-8,2],[-248,-57,2],[-289,54,1],[-45,267,0],[11,288,1],[38,227,1],[-78,242,2],[-14,193,2],[-55,304,1]].map(([x,z,type],i)=>{
  let o=chest(type);o.position.copy(ready(x,z,.85));o.rotation.y=sin(i*6)*.65-.26;o.userData.cpuShadow=true;scene.add(o)
  return {o,i,type,p:o.position,open:+data.looted.includes(i)}
 })
 const species=['风灵','焰灵','守夜星灵','金钳潮蟹','铃伞菇','霜尾狐','夜翼蝠','流光水母','琥珀岩卫','翡翠甲虫','燃灯蛾','白棘山羊','蓝环章鱼','星盘机偶','霜冠鹿王','赤曜翼龙']
-const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5],[-15,40,9,3],[9,44,10,4],[4,-2,11,7],[-33,72,12,9],[-67,-37,13,13],[-66,-10,14,22],[-36,-58,15,28],[-45,41,11,10],[-68,26,9,8],[-27,-42,13,12],[-3,70,12,8],[-46,-24,10,11]].map(([x,z,kind,level],i)=>{
+const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5],[-15,40,9,3],[9,44,10,4],[4,-2,11,7],[-33,72,12,9],[-67,-37,13,13],[-66,-10,14,22],[-36,-58,15,28],[-45,41,11,10],[-68,26,9,8],[-27,-42,13,12],[-3,70,12,8],[-46,-24,10,11],[2,-222,5,6],[-61,-275,11,10],[-6,-279,14,16],[-72,-210,0,7],[13,-257,13,12],[-220,22,1,10],[-283,-31,8,13],[-228,-35,15,22],[-294,34,10,9],[-209,-13,13,15],[14,272,4,12],[-49,219,9,15],[6,215,12,24],[-60,284,7,11],[25,237,6,18]].map(([x,z,kind,level],i)=>{
  const type=level>=13?2:level>=7?1:0
  const speed=[2.3,2.1,1.9,1.8,1.55,3.6,3.1,1.65,1.32,1.92,1.7,2.38,1.6,1.63,2.52,2.1][kind]
  const reach=[5.6,7,5.7,4.8,8,7.3,7][kind-9]??(kind===7?4.6:kind===8?3.1:kind===2?3.6:2)
@@ -186,7 +186,7 @@ function walk(p,dx,dz,monster=false){
     if(!adv.wall(x,z))p[axis]+=delta
     continue
   }
-  if(y<.13||hypot(x,z)>125||land.blocked(x,z,p.y,.39)||y-p.y>.33)continue
+  if(y<.13||hypot(x,z)>372||land.blocked(x,z,p.y,.39)||y-p.y>.33)continue
   if(boxes.some(b=>abs(x-b.p.x)<.91&&abs(z-b.p.z)<.65))continue
   if(enemies.some(e=>e.hp>0&&e.p!==p&&hypot(x-e.p.x,z-e.p.z)<e.scale*.48+.31&&hypot(x-e.p.x,z-e.p.z)<dist(p,e.p)))continue
   if(monster&&hypot(x-pos.x,z-pos.z)<.84&&hypot(x-pos.x,z-pos.z)<dist(p,pos))continue
@@ -201,6 +201,7 @@ function encounter(dt){
    continue
   }
   let d=dist(pos,e.p);e.rest-=dt;e.hurt=max(0,e.hurt-dt)
+  if(d>92&&e.attack<=0){e.bar.hidden=true;continue}
   if(e.attack<=0&&d<11&&dist(e.home,pos)<20){
     let a=atan2(pos.x-e.p.x,pos.z-e.p.z);e.o.rotation.y=a
     if(d>e.reach*.78&&e.attack<=0)walk(e.p,sin(a)*dt*e.speed,cos(a)*dt*e.speed,true)
@@ -283,15 +284,31 @@ function step(dt){
  hero.userData.animate(animTime,run,casting?1-casting/.44:0,airborne,{speed:actual,vy:dy,slope,turn:(theta-lastAng)/max(.001,dt),slot,idle,look:atan2(sin(diff),cos(diff)),gesture:0})
 }
 const mini=$('#map canvas'),chart=document.createElement('canvas')
-chart.width=chart.height=768
+const regions=[['四境全图',-115,3,768],['风铃海岸',-22,5,224],['霜冠雪原',-30,-244,224],['赤砂王庭',-252,0,224],['萤梦泽',-18,250,224]]
+const regionOf=(x,z)=>z<-121?2:z>124?4:x<-133?3:1
+let atlasRegion=1
+const atlasPins=[]
+const mapLeft=-392,mapTop=-400
+chart.width=1120;chart.height=1600
 function cartography(){
- let g=chart.getContext('2d')
- for(let y=0;y<768;y+=2)for(let u=0;u<768;u+=2){
-   let x=(u-384)/3,z=(y-384)/3,h=ground(x,z),s=h-ground(x-.65,z-.65)
-   g.fillStyle=h<0?'hsl('+Math.round(188+min(1,-h/7)*8)+' 52% '+round(61+max(-15,2*h))+'%)':h<1.2?'#f3d89a':h<2?'#ddcd86':'hsl('+round(clamp(91+h,90,129))+' 35% '+round(clamp(59-s*10-h*.42,30,78))+'%)'
-   g.fillRect(u,y,2,2)
+ const g=chart.getContext('2d'),img=g.createImageData(chart.width,chart.height)
+ const colors=[[44,125,166],[118,171,99],[177,210,222],[203,144,85],[86,163,137]]
+ for(let y=0;y<chart.height;y+=2)for(let u=0;u<chart.width;u+=2){
+   const x=mapLeft+u/2,z=mapTop+y/2,k=regionOf(x,z)
+   const h=ground(x,z),shore=h<1.4&&h>=0
+   const c=shore?[239,214,161]:colors[h<0?0:k]
+   const l=h<0?clamp(1.24+h*.064,.74,1.24):clamp(.91+(ground(x-.8,z-.8)-h)*.16+h*.006,.57,1.32)
+   for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
+     const j=((y+dy)*chart.width+u+dx)*4
+     img.data[j]=c[0]*l;img.data[j+1]=c[1]*l;img.data[j+2]=c[2]*l;img.data[j+3]=255
+   }
  }
- g.translate(384,384);g.scale(3,3)
+ g.putImageData(img,0,0)
+ g.scale(2,2);g.translate(-mapLeft,-mapTop)
+ g.strokeStyle='#dbc696';g.lineWidth=4;g.beginPath()
+ g.moveTo(-30,-68);g.lineTo(-30,-162)
+ g.moveTo(-93,0);g.lineTo(-170,0)
+ g.moveTo(-18,93);g.lineTo(-18,168);g.stroke()
  for(let [x,z,s] of land.trees){g.fillStyle='#37745c88';g.beginPath();g.arc(x,z,s*1.7,0,2*PI);g.fill()}
  g.strokeStyle='#e7d8a3';g.lineWidth=2.5;g.beginPath()
  for(let z=-34;z<=70;z++)g.lineTo(road(z),z)
@@ -306,24 +323,66 @@ function cartography(){
 cartography()
 function mapPos(){return adv.room>=0?adv.locations.get('d'+adv.room).out:pos}
 function drawMap(el,big=false){
- let pos=mapPos()
- let w=el.width,g=el.getContext('2d'),s=big?3.08:4.35,cx=big?-22:pos.x,cz=big?5:pos.z
- g.save();g.fillStyle='#3275a0';g.fillRect(0,0,w,w);g.translate(w/2-cx*s,w/2-cz*s)
- g.drawImage(chart,-128*s,-128*s,256*s,256*s)
+ const pos=mapPos(),overview=big&&!atlasRegion
+ const [,mx,mz,span]=regions[atlasRegion]
+ const w=el.width,g=el.getContext('2d'),s=big?w/span:4.35,cx=big?mx:pos.x,cz=big?mz:pos.z
+ const ox=w/2-cx*s,oz=w/2-cz*s
+ g.save();g.fillStyle='#215d7b';g.fillRect(0,0,w,w);g.translate(ox,oz)
+ g.drawImage(chart,mapLeft*s,mapTop*s,chart.width*s/2,chart.height*s/2)
  g.lineWidth=3;g.strokeStyle='#244660'
- for(let b of boxes)if(!data.looted.includes(b.i)){
-  g.save();g.translate(b.p.x*s,b.p.z*s);g.rotate(PI/4);g.fillStyle=['#ffe189','#d7f6ff','#fdc0ff'][b.type];g.fillRect(-5,-5,10,10);g.strokeRect(-5,-5,10,10);g.restore()
+ if(big)atlasPins.length=0
+ function pin(name,x,z,n,dx,dz){
+   const px=x*s,pz=z*s,tx=px+dx,ty=pz+dz
+   g.save()
+   g.fillStyle='#fffbdf';g.beginPath();g.arc(px,pz,9,0,PI*2);g.fill();g.stroke()
+   g.fillStyle='#34beed';g.beginPath();g.arc(px,pz,5,0,PI*2);g.fill()
+   if(big){
+     g.font='bold '+(overview?32:25)+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
+     g.fillStyle='white';g.lineWidth=7;g.lineJoin='round';g.strokeText(name,tx,ty);g.fillText(name,tx,ty)
+     atlasPins.push({n,x:px+ox,z:pz+oz,tx:tx+ox,tz:ty+oz,r:g.measureText(name).width/2+7})
+   }
+   g.restore()
  }
- for(let e of enemies)if(e.hp>0&&(!big||e.type===2)){g.fillStyle='#eb6355';g.beginPath();g.arc(e.p.x*s,e.p.z*s,5,0,PI*2);g.fill()}
- spots.forEach(([name,x,z],i)=>{
-  g.fillStyle='#fffbdf';g.beginPath();g.arc(x*s,z*s,9,0,PI*2);g.fill();g.stroke()
-  g.fillStyle='#34beed';g.beginPath();g.arc(x*s,z*s,5,0,PI*2);g.fill()
-  if(big){g.font='bold 20px sans-serif';g.textAlign='center';g.fillStyle='white';g.lineWidth=5;g.strokeText(name,x*s,z*s-16);g.fillText(name,x*s,z*s-16)}
- })
- adv.symbols(g,s,big)
+ if(overview){
+   for(let i=1;i<regions.length;i++){
+     const [name,x,z]=regions[i]
+     pin(name,x,z,i,0,-44)
+   }
+ }else{
+   for(let b of boxes)if(!data.looted.includes(b.i)){
+     g.save();g.translate(b.p.x*s,b.p.z*s);g.rotate(PI/4);g.fillStyle=['#ffe189','#d7f6ff','#fdc0ff'][b.type];g.fillRect(-5,-5,10,10);g.strokeRect(-5,-5,10,10);g.restore()
+   }
+   for(let e of enemies)if(e.hp>0&&(!big||e.type===2)){g.fillStyle='#eb6355';g.beginPath();g.arc(e.p.x*s,e.p.z*s,5,0,PI*2);g.fill()}
+   adv.symbols(g,s,big)
+   const offsets=[[-48,32],[48,-36],[61,-16],[-50,-31],[0,-36],[0,35],[70,5]]
+   spots.forEach(([name,x,z],i)=>{
+     if(!big||regionOf(x,z)===atlasRegion)pin(name,x,z,i,...(offsets[i]||[0,-36]))
+   })
+ }
  g.translate(pos.x*s,pos.z*s);g.rotate(-yaw)
+ if(overview)g.scale(.72,.72)
  g.beginPath();g.moveTo(0,-25);g.lineTo(16,16);g.lineTo(0,10);g.lineTo(-16,16);g.closePath()
  g.strokeStyle='white';g.lineWidth=6;g.stroke();g.fillStyle='#11579f';g.fill();g.restore()
+}
+function atlasPanel(){
+ const here=mapPos(),overview=atlasRegion===0
+ const tabs=regions.map(([name],i)=>action('region',name,i,i===atlasRegion?'active':'')).join('')
+ const list=spots.map(([name,x,z],n)=>!overview&&regionOf(x,z)!==atlasRegion?'':action('travel',(data.visits.includes(n)?'✦ ':'◇ ')+name+'<small>'+round(hypot(here.x-x,here.z-z))+' m</small>',n)).join('')
+ const doors=atlasRegion===1?'<div class="destinations">'+['风笛旅店','潮汐藏书馆','青瓷工坊'].map((v,j)=>action('doorway',v,j)).join('')+'</div>':''
+ return '<div class="atlasTabs">'+tabs+'</div><div class="split atlas"><canvas width="720" height="720" id="chart" aria-label="'+regions[atlasRegion][0]+'"></canvas><div><h2>地标传送</h2><p>'+(overview?'点地图上的区域放大，或选择地标直接传送。':'点击地标或下方名称传送。金色星标指向任务目标。')+'</p><div class="atlasList">'+list+'</div>'+doors+(overview?'':'<p>◆ 宝箱　<span style="color:#ff8173">●</span> 首领　<span style="color:#5be9ff">●</span> 地标</p>')+'</div></div>'
+}
+function bindAtlas(){
+ const el=$('#chart')
+ drawMap(el,true)
+ el.onclick=e=>{
+   const r=el.getBoundingClientRect(),x=(e.clientX-r.left)*el.width/r.width,z=(e.clientY-r.top)*el.height/r.height
+   const pin=atlasPins.find(a=>hypot(a.x-x,a.z-z)<20||abs(x-a.tx)<a.r&&abs(z-a.tz)<20)
+   if(pin)act(atlasRegion?'travel':'region',pin.n)
+   else if(!atlasRegion){
+     const region=atlasPins.find(a=>hypot(a.x-x,a.z-z)<96)
+     if(region)act('region',region.n)
+   }
+ }
 }
 function doorstep(i){
  if(state==='journal')adv.story.track(adv.page)
@@ -338,7 +397,7 @@ function travel(n){
  surge=pace=combatFocus=0;
  let [label,x,z]=spots[n]
  pos.copy(ready(x,z,.64))
- yaw=n===6?-PI/2:n===2?-1.12:n===5?-.62:0
+ yaw=n>=7?0:n===6?-PI/2:n===2?-1.12:n===5?-.62:0
  pitch=n===6?.048:n===2?.16:.055
  zoom=n===6?5.15:5.45
  hero.rotation.y=yaw;airborne=false;dy=0;keys={};close();note('✦　'+label+'　✦');chime(740,.8)
@@ -384,7 +443,7 @@ let viewPage=null
 function show(k){
  if(state==='inspect')gallery.reset()
  $('#toast').style.opacity=0;unlockView();adv.clear();state=k;keys={};padX=padY=0;panel.hidden=false;$('#hud').style.visibility='hidden'
- let body='',title={journal:'任务日志',heroes:'旅队图鉴',bag:'旅行背包',star:'星海祈愿',gear:'设置与操作',map:'风铃海岸',results:'星辰回响'}[k]
+ let body='',title={journal:'任务日志',heroes:'旅队图鉴',bag:'旅行背包',star:'星海祈愿',gear:'设置与操作',map:'四境舆图',results:'星辰回响'}[k]
  let i=selection
  if(k==='journal'){body=adv.log(viewPage??adv.story.s.track);viewPage=null}
  else if(k==='heroes'){
@@ -394,14 +453,14 @@ function show(k){
  }else if(k==='bag'){
    body='<div class="inventory">'+[['crystal','星晶',data.money,'打开宝箱、发现地标或击败星灵获得，用于祈星。'],['star','阅历',data.xp,'探索、战斗和重复祈愿时获得，用于角色升级。'],['heroes','同行旅人',data.levels.filter(Boolean).length+' / 16','在旅队图鉴选择已获得的旅人加入小队。'],['bag','海岸宝箱',data.looted.length+' / '+boxes.length,'铜纹、银辉与星耀宝箱可获得不同数量的星晶。']].map(([a,b,c,d])=>'<div>'+icon(a)+'<h2>'+b+'　'+c+'</h2><p>'+d+'</p></div>').join('')+'</div><div class="row">'+action('heroes','角色升级')+action('star','前往祈星','','gold')+'</div>'
  }else if(k==='map'){
-   body='<div class="split atlas"><canvas width="650" height="650" id="chart"></canvas><div><h2>地标传送</h2><p>选择目的地即可传送。金色星标指向任务目标。</p>'+spots.map(([name,x,z],n)=>action('travel',(data.visits.includes(n)?'✦　':'◇　')+name+'　'+round(hypot(mapPos().x-x,mapPos().z-z))+' m',n)).join('')+'<div class="destinations">'+['风笛旅店','潮汐藏书馆','青瓷工坊'].map((v,j)=>action('doorway',v,j)).join('')+'</div><p>◆ 宝箱　<span style="color:#ff8173">●</span> 首领　<span style="color:#5be9ff">●</span> 地标</p></div></div>'
+   body=atlasPanel()
  }else if(k==='gear'){
    body='<div class="split help"><div><h2>操作指南</h2>'+[['W A S D','移动'],['Shift / 空格','疾跑 / 跳跃'],['移动鼠标 / 滚轮','转动镜头 / 缩放，触屏拖动'],['单击场景 / Esc','锁定视角跟随 / 释放鼠标'],['左键 / J','普通攻击，长按 J 连击'],['E / R / Q','两种战技 / 奥义'],['1 – 4 / F','切换角色 / 交谈、进门、调查或开箱'],['L','任务日志与追踪'],['V','魔物图鉴与旅人试演'],['M / C / G / B','地图 / 角色 / 祈星 / 背包'],['Esc / H','关闭 / 设置']].map(([a,b])=>'<p>'+key(a)+'　'+b+'</p>').join('')+'</div><div><h2>游戏设置</h2>'+action('sound','音效　'+(data.sound?'开启':'关闭'))+action('cinema','奥义动画　'+(data.cinema?'开启':'关闭'))+(cpu?'':action('quality','画质　'+(data.quality?'精细':'流畅')))+action('home','返回风铃坡')+'<p>当前进度自动保存在此浏览器。</p><p class="tech">'+(cpu?'软件渲染 · 兼容模式':'WebGL 2')+'　'+fps+' FPS<br>画面三角形　'+renderer.info.render.triangles.toLocaleString()+'</p></div></div>'
  }else if(k==='results'){
    body='<div class="result '+(drawn.length===1?'single':'')+'">'+drawn.map(([j,fresh],n)=>'<div style="animation-delay:'+n*.06+'s">'+card(j,'select')+'<p>'+(fresh?'新伙伴':'阅历 +'+(j<6?100:j<12?200:400))+'</p></div>').join('')+'</div><div class="row">'+action('star','返回星池')+action('heroes','查看旅队','','gold')+'</div>'
  }
  panel.innerHTML='<div class="sheet '+k+'"><header><h2>✦　'+title+'</h2><span class="wallet"></span><button id="exit" data-do="close" aria-label="关闭">×</button></header>'+body+'</div>'
- if(k==='map')drawMap($('#chart'),true)
+ if(k==='map')bindAtlas()
  wallet()
 }
 let drawn=[]
@@ -450,7 +509,9 @@ function act(k,n){
   case 'open':return use()
   case 'cinema':case 'sound':case 'quality':data[k]=+!data[k];save();resize();return show('gear')
   case 'heroes':selection=id;return show(k)
-  case 'map':case 'star':case 'bag':case 'gear':return show(k)
+  case 'region':atlasRegion=n;return show('map')
+  case 'map':atlasRegion=regionOf(mapPos().x,mapPos().z);return show(k)
+  case 'star':case 'bag':case 'gear':return show(k)
  }
 }
 document.addEventListener('click',e=>{

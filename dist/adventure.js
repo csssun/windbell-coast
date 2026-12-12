@@ -1,9 +1,74 @@
+import {outposts,regionOf} from './errands.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {people,shops,relics,places,tales,localities,chronicle} from './chronicle.js'
 const V=T.Vector3,{abs,min,max,sin,cos,hypot,atan2,PI}=Math
 const $=s=>document.querySelector(s)
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+const uniforms=[
+ [2,0x493759,0x254578,0xeaae58,0xacc9dd],[4,0x203870,0x2e7989,0x232940,0x495565],
+ [3,0x137590,0xab4923,0x129a98,0x362224],[0,0x185176,0x663066,0xf77a9c,0x913b28],
+ [0,0x185176,0x176c57,0xf77a9c,0x96e1cf],[5,0x4f7155,0x414278,0xcbc4b9,0x84ad91]
+]
+function travelerNPC(makeNPC,i){
+ if(i<6)return makeNPC(i)
+ const [base,before,after,hair,dye]=uniforms[i-6]
+ const actor=makeNPC(base)
+ const pairs=[[before,after],[hair,dye]].map(pair=>pair.map(x=>new T.Color(x)))
+ actor.traverse(o=>{
+  if(!o.isMesh)return
+  const c=o.geometry.attributes.color
+  for(let j=0;j<c.count;j++)for(const [from,to] of pairs){
+   if(abs(c.getX(j)-from.r)+abs(c.getY(j)-from.g)+abs(c.getZ(j)-from.b)<.0001)c.setXYZ(j,to.r,to.g,to.b)
+  }
+ })
+ actor.name=people[i][0]
+ actor.scale.setScalar([.98,1.04,1.02,.94,.99,1.05][i-6])
+ return actor
+}
+function instrument(scene,a,i,cpu){
+ const site=new T.Group(),spindle=new T.Group()
+ site.name=a.title;site.position.copy(a.p);site.userData.cpuDistance=68
+ scene.add(site);site.add(spindle)
+ const r=Math.floor(i/3),kind=i%3
+ const material=(color,metalness=.18)=>new T.MeshStandardMaterial({color,metalness,roughness:.54})
+ const stone=material([0x526884,0x9d4720,0x17534c][r]),brass=material([0xa8dafa,0xe19c3e,0xb7d968][r],.4)
+ const glow=new T.MeshBasicMaterial({color:[0x7bedff,0xffe17f,0x6affe0][r]})
+ function mount(parent,g,m,y,x=0,z=0){
+  let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=m!==glow;o.receiveShadow=true
+  parent.add(o);return o
+ }
+ const tier=(y,t,b,h,m)=>mount(site,new T.CylinderGeometry(t,b,h,8),m,y)
+ tier(0,.63,.78,.44,stone);tier(.25,.65,.68,.08,brass)
+ tier(.57,.29,.42,.6,stone);tier(.84,.52,.34,.1,brass)
+ tier(.94,.51,.52,.11,stone);tier(1,.47,.5,.035,glow)
+ const ring=(w,m)=>mount(spindle,new T.TorusGeometry(w,.033,6,cpu?16:36),m,0)
+ const hoops=ring(.49,brass);hoops.rotation.z=PI/8
+ if(kind===0){
+  ring(.35,glow).rotation.y=PI/2
+  mount(spindle,new T.OctahedronGeometry(.19),glow,0).scale.y=1.45
+ }else if(kind===1){
+  mount(spindle,new T.CylinderGeometry(.045,.1,1.29,6),brass,0)
+  for(let s of [-1,1])mount(spindle,new T.OctahedronGeometry(.117),glow,.62*s)
+  ring(.29,brass).rotation.x=.71
+ }else{
+  for(let k=0;k<5;k++){
+   let theta=2*k*PI/5
+   const mark=mount(spindle,new T.OctahedronGeometry(.11),glow,cos(theta)*.25,sin(theta)*.25)
+   mark.scale.y=1.85;mark.rotation.z=-theta
+  }
+ }
+ if(r===0){
+  for(let s of [-1,1])mount(site,new T.ConeGeometry(.15,.69,5),brass,1.24,s*.5).rotation.z=-s*.23
+ }else if(r===1){
+  for(let k=0;k<8;k++)mount(spindle,new T.ConeGeometry(.083,.19,4),brass,.55*cos(k*PI/4),.55*sin(k*PI/4)).rotation.z=-k*PI/4
+ }else for(let k=0;k<7;k++){
+  const theta=k*2*PI/7,leaf=mount(site,new T.OctahedronGeometry(.155),brass,1.04,.47*sin(theta),.47*cos(theta))
+  leaf.rotation.order='YXZ';leaf.rotation.y=theta;leaf.rotation.x=.81;leaf.scale.y=2.43
+ }
+ a.solid=true
+ return t=>{spindle.position.y=1.65+.066*sin(t*1.7+i);spindle.rotation.y=.51*t+i}
+}
 export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,data,save,enemies,boxes}){
  const story=chronicle(data,save),locations=new Map(),interiors=[],roomFile=await new GLTFLoader().loadAsync('rooms.glb')
  const {makeNPC}=await import('./npc.js')
@@ -31,16 +96,26 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
   entry.out=ready(x+sin(angle)*(3.13*scale+2.8),z+cos(angle)*(3.13*scale+2.8),.53)
   add('x'+i,'返回云栖镇',0,4.68,i)
  }
- for(let [i,x,z,j] of [[0,-1.9,32.2,-1],[1,0,-1.85,0],[2,0,-1.85,1],[3,0,-1.85,2],[4,-19,72,-1],[5,-43,12,-1]]){
-   let actor=makeNPC(i),a=add('n'+i,people[i][0],x,z,j,actor)
+ for(let [i,x,z,j] of [[0,-1.9,32.2,-1],[1,0,-1.85,0],[2,0,-1.85,1],[3,0,-1.85,2],[4,-19,72,-1],[5,-43,12,-1],...outposts]){
+   let actor=travelerNPC(makeNPC,i),a=add('n'+i,people[i][0],x,z,j,actor)
    actor.userData.npc=true;actor.userData.cpuDistance=29
    actor.position.copy(a.p);(j===-1?scene:interiors[j]).add(actor)
  }
- for(let [i,[title,x,z]] of relics.entries())add('l'+i,title,x,z)
+ const devices=[]
+ for(let [i,[title,x,z]] of relics.entries()){
+  const a=add('l'+i,title,x,z)
+  if(i>=3)devices.push(instrument(scene,a,i-3,cpu))
+ }
  function relevant(i=story.s.track,fromMap=false){
    let key=story.route(i)
    if(!key)return null
    let target=locations.get(key)
+   if(key.startsWith('hunt')){
+    const region=+key.slice(4)
+    const list=enemies.filter(e=>regionOf(e)===region)
+    const nearest=list.filter(e=>e.hp>0).sort((a,b)=>dist(a.p,pos)-dist(b.p,pos))[0]
+    target={p:nearest?.p||list[0]?.home||locations.get('n'+(6+2*region)).p,key,inside:-1,title:nearest?'区域魔物':'等待魔物重现'}
+   }
    if(key==='boss')target={p:enemies[6].p,key,inside:-1,title:'守夜星灵'}
    if(key==='forest'||key==='treasure'){
     let list=key==='forest'?enemies.filter(e=>[4,5,9].includes(e.i)&&e.hp>0):boxes.filter(b=>!data.looted.includes(b.i))
@@ -78,6 +153,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
   }
  }
  function animate(t,dt){
+   for(let tick of devices)tick(t)
    for(let a of locations.values())if(a.obj){
     let visible=a.inside===room&&dist(pos,a.p)<31
     a.obj.visible=visible;if(!visible)continue
@@ -93,7 +169,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
   return abs(x)>1.69||z< -2.61||z>3.66
  }
  function occupied(x,z,r=.62){
-  for(let a of locations.values())if(a.obj&&room===a.inside&&hypot(x-a.p.x,z-a.p.z)<r)return true
+  for(let a of locations.values())if((a.obj||a.solid)&&room===a.inside&&hypot(x-a.p.x,z-a.p.z)<r+(a.solid?.45:0))return true
   return false
  }
  function switchRoom(n,hero){
@@ -118,12 +194,12 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  }
  function dialogue(a,i=-1){
   focus=a;chosen=i
-  let n=+a.key.slice(1),who=a.obj?people[n]:[a.title,'调查',['铜盘上刻着星座的名字，镜筒朝着北方。','蓝色晶体发出低沉的回响。','微风吹过金铃，铃下是一层细砂。'][n]]
+  let n=+a.key.slice(1),who=a.obj?people[n]:[a.title,'调查',['铜盘上刻着星座的名字，镜筒朝着北方。','蓝色晶体发出低沉的回响。','微风吹过金铃，铃下是一层细砂。'][n]??relics[n][3]]
   let choices=story.entries(a.key),current=i>=0?story.current(i):null
-  const pending=tales.findIndex((_,j)=>story.current(j)?.[0]===a.key&&!story.can(j))
+  const pending=tales.findIndex((_,j)=>!story.locked(j)&&story.current(j)?.[0]===a.key&&!story.can(j))
   let say=current?.[2]??(pending>=0?'还差一点，等你回来再聊吧。'+story.goal(pending):who[2])
-  if(!current&&choices.length)say=['风里有封信，等了好久，才等到你。','欢迎来到风笛旅店。要喝碗热汤，还是有信要交给我？','这边请，小心别碰倒那架星盘。','来看看这批新出窑的瓷器吧。','再过两次潮水，我又要出航了。','轻一点，别惊了树上的雀儿。'][n]
-  let opts=current?action('commit',current[3],i,'gold'):choices.map(j=>action('topic',(j?'支线':'主线')+' · '+tales[j].title,j,j?'':'gold')).join('')
+  if(!current&&choices.length&&a.obj&&n<6)say=['风里有封信，等了好久，才等到你。','欢迎来到风笛旅店。要喝碗热汤，还是有信要交给我？','这边请，小心别碰倒那架星盘。','来看看这批新出窑的瓷器吧。','再过两次潮水，我又要出航了。','轻一点，别惊了树上的雀儿。'][n]
+  let opts=current?action('commit',current[3],i,'gold'):choices.map(j=>action('topic',(tales[j].main?'主线':'支线')+' · '+tales[j].title,j,tales[j].main?'gold':'')).join('')
   if(!current&&a.key==='n1')opts+=action('rest','喝碗热汤')
   $('#speech').innerHTML='<article><h2>'+who[0]+' <small>　'+who[1]+'</small></h2><p>'+say+'</p><div class="row">'+opts+action('close',current?'稍后再来':'离开','','leave')+'</div></article>'
   $('#speech').hidden=false
@@ -154,10 +230,20 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  function log(i=story.s.track){
   viewQuest=i
   let q=tales[i],n=story.s.steps[i],active=story.current(i),key=story.route(i),index=localities[key]??(key==='forest'?3:null)
-  const body='<div class="chapters">'+tales.map((item,j)=>'<button data-do="page" data-n="'+j+'" class="'+(j===i?'picked':'')+'"><small>'+(j?'支线':'主线')+'　'+(story.done(j)?'✓ 已完成':story.s.track===j?'正在追踪':story.s.steps[j]?'进行中':'可接取')+'</small>'+item.title+'</button>').join('')+'</div>'
-  let destination=routeFor(i)
+  const chapterOrder=tales.map((_,j)=>j).sort((a,b)=>Number(!!tales[b].main)-Number(!!tales[a].main))
+  const body='<div class="chapters">'+chapterOrder.map(j=>{
+   const state=story.done(j)?'✓ 已完成':story.locked(j)?'待解锁':story.s.track===j?'正在追踪':story.s.steps[j]?'进行中':'可接取'
+   return '<button data-do="page" data-n="'+j+'" class="'+(j===i?'picked':'')+'"><small>'+(tales[j].main?'主线':'支线')+'　'+state+'</small>'+tales[j].title+'</button>'
+  }).join('')+'</div>'
+  requestAnimationFrame(()=>$('.chapters .picked')?.scrollIntoView({inline:'nearest',block:'nearest'}))
+  const destination=routeFor(i)
   let list=q.steps.map(([target,label],j)=>'<li class="'+(j<n?'passed':j===n?'pending':'')+'">'+(j<n?'✓　':j===n?'✦　':'◇　')+(j===n?story.goal(i):label)+'</li>').join('')
-  return '<div class="split log">'+body+'<article><h2>'+q.title+'</h2><p>'+q.intro+'</p><ul>'+list+'</ul><p class="prize">'+(active?'完成奖励':'已领取')+'　星晶 × '+q.money+'　阅历 × '+q.xp+'</p><div class="row">'+(active?action('follow','追踪目标',i,'gold')+(destination>=0?action('doorway','前往'+shops[destination][0],destination):index!=null?action('guide','传送至'+places[index],index):action('map','查看地图')):'')+'</div></article></div>'
+  let buttons=active?action('follow','追踪目标',i,'gold')+(destination>=0?action('doorway','前往'+shops[destination][0],destination):index!=null?action('guide','传送至'+places[index],index):action('map','查看地图')):''
+  if(story.locked(i)){
+   list='<li class="pending">'+story.goal(i)+'</li>'
+   buttons=action('page','查看前章',q.after,'gold')
+  }
+  return '<div class="split log">'+body+'<article><h2>'+q.title+'</h2><p>'+q.intro+'</p><ul>'+list+'</ul><p class="prize">'+(active?'完成奖励':'已领取')+'　星晶 × '+q.money+'　阅历 × '+q.xp+'</p><div class="row">'+buttons+'</div></article></div>'
  }
  function summary(){
   let i=story.s.track,target=relevant(i)
