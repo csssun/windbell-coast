@@ -206,6 +206,32 @@ export function makeHero(slot=0){
  }
  cabochon(0,1.322,-.192,.024,-1)
 
+ // Raised brocade with a scalloped gold selvedge around the waist.
+ for(let side of [-1,1]){
+  grid(48,14,dark,(u,v,i,j)=>{
+   const a=side*(.16+u*2.83),fold=sin(u*PI*(6+slot%3)),edge=.008*fold*fold
+   const y=1.005+.081*v+edge*(2*v-1)
+   const r=.003*cos(12*PI*u+2*v)+.002*sin(v*PI)
+   const dye=j===1||j===13||i===1||i===47?gold:j===3||j===11?accent:shade(dark,.84+.22*fold)
+   return [( .159-.018*v+r)*sin(a),y,-(.131-.013*v+r)*cos(a),dye]
+  },side>0)
+  for(let j=0;j<4;j++){
+   const a=.37+j*.29,x=side*.155*sin(a),z=-.13*cos(a)
+   oval(x,1.045,z,.006,.011,.006,j%2?gold:gem,side*.16,9,7)
+  }
+  // Lower chains follow the back of the waist, clear of the elbow.
+  cord(Array.from({length:15},(_,i)=>{
+   const t=i/14,a=t*1.49
+   return [side*(.154+.012*sin(t*PI))*sin(a),1.079-.058*sin(t*PI),.132*cos(a)]
+  }),.0028,gold,6,24)
+ }
+ const petals=4+slot%5
+ for(let i=0;i<petals;i++){
+  const a=tau*i/petals+slot*.12
+  plume([0,1.049,.136],[sin(a)*.058,1.049+cos(a)*.053,.139],.012,i%2?accent:gem,1,.005)
+ }
+ cabochon(0,1.049,.151,.019,1)
+ loop(0,1.044,-.143,.032,.033,.0027,gold,0,-1)
  emit(torso,'coat').position.y=-1.083
  // layered short coat / dress
  const hem=length
@@ -266,10 +292,29 @@ export function makeHero(slot=0){
    oval(0,-.361,0,.052,.061,.055,dark)
    emit(shin,'calf')
    const foot=joint(shin,0,-.372,0,side+'Ankle')
-   shape([[-.465,.058,.114,black,-.054],[-.46,.061,.114,black,-.054],[-.443,.064,.119,gold,-.054],[-.436,.063,.12,dark,-.054],[-.394,.062,.108,dark,-.044],[-.38,.053,.08,dark,-.026],[-.346,.049,.045,dark,0]],dark)
-   oval(0,-.411,-.105,.052,.023,.062,dark)
-   oval(0,-.4,-.097,.024,.011,.029,gold)
-   cord([[-.046,-.398,-.102],[0,-.38,-.113],[.046,-.398,-.102]],.004,gold)
+   // Rolled welt, closed outsole and a split tongue on the instep.
+   const upper=slot%3===0?blend(dark,accent,.24):dark
+   shape([[-.465,.0001,.0001,black,-.054],[-.465,.057,.113,black,-.054],
+     [-.461,.061,.116,black,-.054],[-.451,.063,.118,black,-.054],
+     [-.449,.064,.119,bronze,-.054],[-.445,.065,.12,gold,-.054],
+     [-.442,.064,.119,light,-.054],[-.439,.062,.118,dark,-.054],
+     [-.428,.063,.119,upper,-.054],[-.411,.062,.117,upper,-.054],
+     [-.401,.061,.113,upper,-.051],[-.392,.059,.105,upper,-.045],
+     [-.38,.053,.08,dark,-.026],[-.36,.051,.056,dark,-.006],
+     [-.346,.049,.045,dark,0]],dark,36)
+   grid(24,6,accent,(u,v)=>{
+     const a=PI*(.66+u*.68)
+     return [(.064-.003*v)*sin(a),-.439+.04*v-.009*v*cos(2*a),-.054+(.12-.006*v)*cos(a),v===1?gold:blend(dark,accent,.4)]
+   })
+   for(let f of [-1,1]){
+     cord([[f*.052,-.424,-.119],[f*.041,-.401,-.119],[f*.034,-.388,-.112],[f*.025,-.366,-.064],[f*.028,-.356,-.045]],.0027,gold,6,12)
+     for(let m=0;m<3;m++){
+       const y=[-.39,-.38,-.37][m],z=[-.127,-.098,-.072][m],x=f*(.026-.003*m)
+       oval(x,y,z,.005,.004,.005,gold,0,8,5)
+       cord([[x,y,z],[0,y+.006,z+.002],[-x,y+.009,z+.019]],.0019,m===1?accent:light,5,5)
+     }
+   }
+   cabochon(0,-.405,-.169,.012,-1)
    emit(foot,'boot').position.y=.372
    legs.push({thigh,shin,foot,s})
    const clavicle=joint(torso,s*.054,.257,0,side+'Clavicle')
@@ -320,19 +365,34 @@ export function makeHero(slot=0){
 
    emit(fore,'gauntlet')
    const wrist=joint(fore,0,-.246,0,side+'Wrist'), fingers=joint(wrist,0,-.073,0,side+'Knuckles')
-   oval(0,-.024,0,.032,.048,.039,skin)
-   shape([[-.084,.018,.038],[-.065,.024,.043],[-.035,.028,.041],[-.018,.029,.032],[.012,.03,.031]],skin,16)
+   const warm=blend(skin,0xc65447,.108),nail=blend(warm,white,.38)
+   shape([[-.085,.015,.035,warm],[-.078,.019,.04],[-.065,.023,.043],[-.05,.026,.042],[-.035,.028,.04],[-.018,.029,.032],[.012,.03,.031]],skin,22)
+   oval(-s*.015,-.049,-.017,.018,.032,.02,skin,-s*.24)
+   band(-.032,.033,.041,gold,.01)
    oval(s*.024,-.051,0,.007,.032,.037,dark)
-   oval(s*.03,-.05,0,.006,.018,.016,gold,0,10,8)
-   cord([[-s*.008,-.023,-.023],[-s*.021,-.055,-.045],[-s*.03,-.084,-.049],[-s*.036,-.094,-.042]],.013,skin,9,9)
-   oval(-s*.036,-.094,-.042,.012,.011,.012,skin,0,8,6)
+   oval(s*.03,-.05,0,.006,.021,.017,gold,0,14,8)
+   oval(s*.034,-.05,0,.005,.016,.012,gem,0,12,7)
+   for(let f of [-1,1])cord([[s*.026,-.03,f*.016],[s*.032,-.045,f*.028],[s*.029,-.061,f*.023],[s*.026,-.075,f*.013]],.0019,gold,5,8)
+   shape([[-.104,.001,.001,warm,-.041,-s*.037],[-.101,.008,.008,warm,-.042,-s*.037],
+     [-.095,.011,.011,skin,-.044,-s*.036],[-.087,.011,.012,skin,-.047,-s*.032],
+     [-.08,.012,.012,warm,-.048,-s*.029],[-.067,.012,.013,skin,-.047,-s*.023],
+     [-.053,.015,.016,skin,-.037,-s*.019],[-.034,.013,.013,skin,-.021,-s*.01]],skin,12)
+   oval(-s*.035,-.092,-.055,.007,.009,.002,nail,-s*.31,10,6)
    emit(wrist,'palm')
    for(let i=0;i<4;i++){
-     let z=-.031+i*.021,l=[.072,.078,.068,.055][i],r=i===3?.009:.0107
+     const z=-.031+i*.021,l=[.072,.078,.068,.055][i],r=i===3?.009:.0102
      const bend=-s*(.017+.003*i)
-     cord([[0,.009,z],[0,-.021,z*1.08],[bend*.32,-l*.71,z*1.14],[bend,-l,z*1.2]],r,skin,8,8)
-     oval(bend,-l,z*1.2,r,r,r,skin,0,8,5)
-     if(i===1)oval(0,-.017,z,.012,.005,.012,gold,0,10,6)
+     // Paired interphalangeal folds and rounded pads, narrowing toward the tips.
+     const profile=[[-.117,.99,0],[.08,1.04,0],[.29,.93,.043],[.39,1,.095],
+       [.425,.96,.112,warm],[.47,1,.147],[.62,.87,.27],[.71,.92,.38],
+       [.75,.9,.445,warm],[.79,.92,.52],[.93,.84,.82],[1,.62,1,warm],
+       [1.041,.36,1.075,warm],[1.057,.001,1.1,warm]]
+     shape(profile.reverse().map(([t,w,k,c])=>[-t*l,w*r,w*r,c,z*(1+.2*t),bend*k]),skin,12)
+     oval(bend*.821+s*r*.77,-l*.903,z*1.18,.00165,.0067,r*.61,nail,-s*.63,10,6)
+     if(i===1){
+       band(-.022,.0118,.0118,gold,.008,z*1.04)
+       oval(s*.011,-.018,z*1.04,.003,.004,.004,gem,0,8,5)
+     }
    }
    emit(fingers,'fingers')
    arms.push({clavicle,arm,fore,wrist,fingers,s})
@@ -341,16 +401,45 @@ export function makeHero(slot=0){
 
  // facial structure and painted iris layers
  const neck=joint(torso,0,.319,0,'neck'),head=joint(neck,0,.039,0,'head')
- shape([[.015,.008,.012,skin,-.072],[.028,.049,.056,skin,-.065],[.052,.083,.091,skin,-.05],[.091,.123,.123,skin,-.029],[.126,.139,.146,skin,-.013],[.177,.148,.162,skin,-.002],[.257,.147,.16],[.312,.133,.139],[.36,.103,.116],[.38,.054,.084],[.39,.003,.003]],skin,72)
+ // A smooth jaw, cheek and brow profile shared by the skin and facial details.
+ const chin=[0,1,.25,.8,.4,.95,.05,.7,.1,.25,1,.85,.3,.55,.15,.65][slot]
+ const contour=new T.CatmullRomCurve3([
+   [.001,.014,-.072],[.024,.018,-.095],[.046+.01*chin,.028,-.121],
+   [.081+.006*chin,.052,-.141],[.122+.003*chin,.091,-.152],[.139,.126,-.159],
+   [.148,.177,-.164],[.147,.257,-.16],[.133,.312,-.139],[.103,.36,-.116],
+   [.054,.38,-.084],[.001,.39,-.016]
+ ].map(v=>new T.Vector3(...v)))
+ const profiles=Array.from({length:67},(_,i)=>contour.getPoint(i/66))
+ const gauss=(x,y)=>Math.exp(-x*x-y*y)
+ function relief(x,y){
+   return .004*gauss(abs(x)/.033-2,(y-.115)/.025)-.002*gauss(abs(x)/.042-1.5,(y-.16)/.025)
+         +.003*gauss(x/.014,(y-.126)/.026)+.0018*gauss(x/.028,(y-.076)/.012)
+ }
+ function skull(y){
+   let b=1
+   while(b<profiles.length-1&&profiles[b].y<y)b++
+   const a=profiles[b-1],t=(y-a.y)/(profiles[b].y-a.y)
+   return a.clone().lerp(profiles[b],t)
+ }
+ const mid=y=>-.071*max(0,1-(y-.015)/.135)**1.45
+ function front(x,y){
+   const q=skull(y),z=mid(y)
+   return z+(q.z-z)*Math.sqrt(max(.01,1-(x/q.x)**2))-relief(x,y)
+ }
+ grid(112,66,skin,(u,v,i,j)=>{
+   const q=profiles[j],y=q.y,x=q.x*sin(tau*u),z=mid(y),c=cos(tau*u)
+   const blush=gauss((abs(x)-.078)/.032,(y-.119)/.017)
+   const shadow=gauss((abs(x)-.061)/.043,(y-.183)/.015)
+   const surface=z+(q.z-z)*c-(c>0?relief(x,y):0)
+   return [x,y,surface,c>0?blend(blend(skin,0xe55b73,.28*blush),0x72364a,.24*shadow):skin]
+ },true)
  // Conform painted eyes and lashes to the cheek curvature instead of
  // letting an exposed spherical eyeball protrude beyond the profile.
  function paintEye(depth,paint){
    const start=P.length
    paint()
    for(let i=start;i<P.length;i+=3){
-     const x=P[i],y=P[i+1],f=min(1,max(0,(y-.126)/.051))
-     const w=.139+.009*f,r=.146+.016*f,base=-.013+.011*f
-     const surface=base-r*Math.sqrt(max(.01,1-(x/w)**2))
+     const surface=front(P[i],P[i+1])
      P[i+2]=surface-depth+(P[i+2]+.149)*.042
    }
  }
@@ -365,7 +454,7 @@ export function makeHero(slot=0){
    const rose=blend(skin,0xe3777d,.21)
    for(let i=0;i<3;i++){
     let x=.071+i*.0057
-    cord([[s*x,.116,-.011-.143*Math.sqrt(1-(x/.135)**2)],[s*(x+.003),.123,-.015-.147*Math.sqrt(1-((x+.003)/.138)**2)]],.0012,rose,5,3)
+    paintEye(.0008,()=>cord([[s*x,.116,-.149],[s*(x+.003),.122,-.149]],.00075,rose,6,5))
    }
    // Drop earrings with a chain following the jawline.
    for(let i=0;i<4;i++)oval(s*(.171+i*.002),.082-i*.011,-.019,.004,.006,.004,i%2?gold:light,0,7,5)
@@ -385,43 +474,82 @@ export function makeHero(slot=0){
     paintEye(.0078,()=>cord([[s*x,.182,Z],[s*(x+.008),.189-i*.001,Z],[s*(x+.012),.196-i*.002,Z]],.00185,black,5,5))
    }
    emit(lid,'eyelid').position.y=-.161
-   paintEye(0.0033,()=>oval(X,y,Z-.004,.023,.027,.012,black,s*.09,18,10,s*.47))
-   paintEye(0.004,()=>oval(X,y-.004,Z-.007,.019,.022,.011,eye,0,18,10,s*.47))
-   paintEye(0.0048,()=>oval(X,y-.011,Z-.009,.016,.014,.01,gem,0,14,8,s*.47))
-   paintEye(0.0056,()=>oval(X,y+.002,Z-.014,.009,.016,.007,black))
-   paintEye(0.0064,()=>oval(X-.007,y+.009,Z-.019,.006,.006,.004,white))
-   paintEye(0.0072,()=>oval(X+.006,y-.005,Z-.019,.0025,.0025,.002,white))
-   paintEye(.0062,()=>cord([[X-.011,.146,Z],[X,.141,Z],[X+.011,.146,Z]],.0014,blend(gem,white,.52),6,10))
-   paintEye(.0074,()=>oval(X+.009,y+.005,Z,.002,.002,.002,white,0,10,6))
+   // Limbal ring, illuminated radial fibers, a darker upper lid and a scalloped pupil.
+   const irisW=male?.0205:.0228,irisH=male?.023:.025
+   const spokes=15+(slot%5)*2
+   paintEye(.0046,()=>grid(96,18,eye,(u,r)=>{
+     const a=u*tau,h=cos(a),b=sin(a)
+     const fiber=.57+.25*cos(spokes*a+2*r)+.18*sin(37*a-r*3)
+     const sheen=max(0,-h)*(.42+.58*fiber)
+     const base=blend(eye,gem,min(1,.24+.72*sheen+.13*fiber))
+     const edge=max(0,min(1,(r-.81)*6))
+     const rim=blend(base,black,max(edge,.68*max(0,h)))
+     const pupil=min(1,max(0,(.44+.045*cos(2*a)+.017*sin(11*a)-r)*18))
+     return [X+irisW*r*b,y+irisH*r*h,Z-.015*(1-r*r),blend(rim,black,pupil)]
+   },true))
+   paintEye(.0058,()=>oval(X-.007,y+.009,Z-.019,.0054,.006,.004,white,0,20,12))
+   paintEye(.006,()=>oval(X+.006,y-.005,Z-.019,.0024,.0022,.002,white))
+   paintEye(.0062,()=>cord([[X-.011,.146,Z],[X,.143,Z],[X+.011,.146,Z]],.0011,blend(gem,white,.63),6,16))
+   paintEye(.0062,()=>oval(X+.009,y+.005,Z,.0018,.0018,.002,white,0,10,6))
+   for(let t of [-1,1])paintEye(.0061,()=>oval(X+t*.013,.153,Z,.001,.002,.001,blend(gem,white,.55),t*.63,8,6))
    emit(iris,'iris').position.y=-.161
-   cord([[s*.032,.207,-.161],[s*.081,male?.223:.215,-.144],[s*.1,.214,-.127]],male?.0046:.0031,shade(hair,.35))
+   paintEye(.0016,()=>grid(28,4,shade(hair,.24),(t,h)=>{
+     const arch=.207+(male?.012:.007)*sin(2.55*t)+chin*.006*t
+     return [s*(.029+.074*t),arch+(h-.5)*(male?.011:.007)*Math.sqrt(1-t),-.149-.006*sin(h*PI)]
+   },s>0))
  }
  // Nose bridge, tip and soft lower-lip highlight.
- shape([[.102,.003,.001,blend(skin,0xb96459,.13),-.154],[.107,.008,.005,skin,-.156],[.112,.007,.007,skin,-.158],[.13,.005,.002,skin,-.158],[.148,.003,.001,skin,-.16]],skin,24)
- oval(0,.071,-.148,.011,.0024,.0022,blend(skin,white,.35),0,12,5)
- const jaw=joint(head,0,.076,-.151,'mouth')
+ grid(24,26,skin,(u,v)=>{
+   const y=.1+.047*v,x=(u-.5)*.027
+   const amp=sin(v*PI)**.65*gauss(x/.0068,0)
+   const tip=gauss(x/.007,(y-.111)/.006)
+   return [x,y,front(x,y)-.0003-.0028*amp-.004*tip,blend(skin,0xbc675e,.23*gauss(x/.007,(y-.105)/.003))]
+ },true)
+ oval(0,.112,-.166,.0026,.0016,.001,blend(skin,white,.38),0,12,5)
+ const jaw=joint(head,0,.076,front(0,.076)-.001,'mouth')
  const smile=[.007,.002,.006,-.003,.003,.004,.009,-.002,.006,.008,.002,.003,-.002,0,.007,.001][slot]
- cord([[-.022,.075+smile,-.15],[-.01,.076,-.152],[.001,.075,-.153],[.011,.076,-.152],[.022,.075+smile,-.15]],.00175,blend(skin,0x742437,.74))
- oval(0,.0705,-.151,.012,.0019,.0021,blend(skin,0xf96c65,.33),0,13,5)
+ paintEye(.0016,()=>cord([[-.022,.075+smile,-.15],[-.01,.076,-.152],[.001,.075,-.153],[.011,.076,-.152],[.022,.075+smile,-.15]],.00155,blend(skin,0x742437,.79),8,24))
+ paintEye(.0013,()=>oval(0,.0705,-.151,.012,.0023,.0021,blend(skin,0xf96c65,.33),0,18,7))
+ paintEye(.002,()=>oval(-.002,.071,-.149,.005,.0008,.001,blend(skin,white,.44),0,12,5))
  emit(head,'features')
  oval(0,0,0,.021,.012,.003,0x6c2432,0,18,9)
  oval(0,-.005,-.001,.014,.005,.003,0xe68984,0,12,7)
  emit(jaw,'lips')
- // directional tapered strands and patterned pennants
+ // Sweep a fluted section along the lock, with a continuous seam and a
+ // moving highlight band. Only tilt where the strand falls down the head.
+ let lockIndex=0
  function lock(points,w,d,angle,base,tip,headHair=false,fold=false){
-   let p=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a))),N=fold?22:16,M=fold?26:18
-   const verts=p.getPoints(M)
+   const p=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)))
+   const N=fold?22:headHair?w<.01?8:21:16,M=fold?26:headHair?points.length*4+2:18
+   const verts=p.getPoints(M),phase=lockIndex++*2.39996
+   const first=P.length/3,begin=I.length
+   const axes=verts.map((v,j)=>{
+     const dir=verts[min(M,j+1)].clone().sub(verts[max(0,j-1)]).normalize()
+     const down=new T.Vector3(0,-1,0)
+     return new T.Quaternion().setFromUnitVectors(down,down.clone().lerp(dir,.73*min(1,max(0,.5-dir.y))).normalize())
+   })
    grid(N,M,base,(u,v,i,j)=>{
      let a=tau*u,t=angle+v*.37,l=(.68+.51*sin(v*PI))*(1-Math.pow(v,3))+.003
      let f=l*w*sin(a),b=l*d*cos(a)
      let {x,y,z}=verts[j]
-     if(headHair)b+=l*.0014*cos(a*7+.4*sin(v*PI))
-     if(fold)b+=.008*cos(a*6)
      let c=blend(base,tip,Math.pow(v,2.7))
-     if(headHair)c.multiplyScalar((.87+.13*cos(2*a))*(1+.32*Math.exp(-((v-.24)**2)*210)+.23*Math.cos(a*7)*Math.pow(cos(a),2)))
+     if(headHair){
+       const ripple=cos(a*7+.83*sin(phase+v*5)+phase)
+       const edge=.5+.5*cos(2*a)
+       b*=1+.065*ripple
+       f*=1+.028*ripple
+       const offset=new T.Vector3(cos(t)*f+sin(t)*b,0,-sin(t)*f+cos(t)*b).applyQuaternion(axes[j])
+       const glint=v-.28-.034*sin(a*2+phase)-.025*sin(phase)
+       const gleam=Math.exp(-glint*glint*410)*(.5+.5*edge)*(.8+.2*ripple)
+       c.multiplyScalar((.68+.32*edge)*(1+.112*ripple+.23*gleam))
+       c.lerp(new T.Color(0xfff7ec),gleam*.13)
+       return [x+offset.x,y+offset.y,z+offset.z,c]
+     }
+     if(fold)b+=.008*cos(a*6)
      if(fold&&(abs(sin(a))>.95||j===M-2||j===2||j===M-5&&abs(sin(a))<.6))c=new T.Color(gold)
      return [x+cos(t)*f+sin(t)*b,y,z-sin(t)*f+cos(t)*b,c]
    },true)
+   if(headHair)for(let i=begin;i<I.length;i++)if((I[i]-first)%(N+1)===N)I[i]-=N
  }
  // scalp
  oval(0,.265,.014,.169,.153,.185,hair,0,32,20)
@@ -467,6 +595,15 @@ export function makeHero(slot=0){
    }
  }
 
+ // Short curled flyaways catch the rim light along the temples.
+ for(const s of [-1,1])for(let i=0;i<3;i++){
+   const drift=sin(slot*1.31+i*2+s)*.013
+   lock([[s*.115,.335,-.078],[s*(.161+i*.007),.272,-.095+i*.026],
+     [s*(.176+i*.006+drift),.168,-.094+i*.019],
+     [s*(.157+i*.011),.082+drift,-.121+i*.024],
+     [s*(.184+i*.012+drift),.047-.022*i+drift,-.103+i*.023]],
+     .004+i*.0012,.0036,-s*.63,blend(hair,white,.05),streak,true)
+ }
  // Side-swept fringe in three layers, with a contrasting thread near the part.
  const part=slot%3===1?-1:1
  for(let k=0;k<6;k++){
@@ -515,6 +652,17 @@ export function makeHero(slot=0){
     if(style===4)L*=.83
     let outer=(k%2===0)
     lock([[.04*x,.39,.016+.064*z],[.147*x,.312,.038+.141*z],[.167*x,.195,.045+.176*z],[.171*x+.016*sin(k),.135-L*.24,.128+.102*z],[x*(style===1?.235:.19)+.028*sin(k*2),.116-L*.56,.159+.108*z],[x*.2+.067*cos(2*k),.151-L,.17+.144*z+.024*cos(k)]],outer?.043:.061,outer?.036:.023,a,outer?hair:shade(hair,.8),streak,true)
+ }
+ // Fine silhouette strands trace a second, lighter spiral over the mane.
+ for(let k=-3;k<=3;k++){
+   const a=k*.39,x=sin(a),z=cos(a),f=sin(slot*.73+k)
+   const L=(style===1?.27:.53)*(male?.77:1)*(style===4?.81:1)
+   lock([[.095*x,.355,.04+.13*z],[.18*x,.221,.051+.185*z],
+     [.213*x+.015*f,.141-L*.19,.152+.115*z],
+     [.217*x-.021*f,.145-L*.51,.198+.112*z],
+     [.219*x+.037*f,.12-L*.75,.209+.117*z],
+     [.235*x+.023*cos(k),.113-L+.052*f,.21+.159*z]],
+     .008,.005,a,blend(hair,white,.043),streak,true)
  }
  if(!male){
   // temple feather clasp
