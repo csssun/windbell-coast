@@ -87,6 +87,17 @@ export function makeHero(slot=0){
  function band(y,w,d,c=gold,h=.018,z=0){
    shape([[y,w*.982,d*.982,bronze],[y+.004,w,d,c],[y+h*.82,w,d,light],[y+h,w*.983,d*.983,c]],c,24,0,z)
  }
+ // Cut gemstones with a raised bezel and alternating facets.
+ function cabochon(x,y,z,r,depth,tone=gem,facets=8){
+  for(let k=0;k<facets;k++){
+   grid(1,4,tone,(u,v,i,j)=>{
+    const a=tau*(u+k)/facets,w=r*[1,1.04,.88,.55,.001][j]
+    const sheen=.69+.28*cos(3*a)+.23*sin(2*a)
+    return [x+w*sin(a),y+1.36*w*cos(a),z+depth*r*[0,.12,.125,.39,.44][j],
+      [bronze,gold,light,shade(tone,sheen),blend(tone,white,.52)][j]]
+   },depth>0)
+  }
+ }
  // body
  const width=male?1.12:1
  shape([[.8,.06,.08],[.86,.16,.118],[.94,.161,.122],[1.06,.122,.098],[1.15,.129,.107],[1.23,.159,.139,cloth,-.017],[1.28,.16,.138,cloth,-.018],[1.34,.183*width,.109],[1.37,.172*width,.091],[1.403,.085,.064],[1.41,.051,.054]],cloth)
@@ -133,12 +144,23 @@ export function makeHero(slot=0){
    }
    star(0,1.161,.127,.033)
  }
+ for(let s of [-1,1]){
+   // Lapel piping, collar chain and a line of pearled fastenings.
+   cord([[s*.139,1.364,-.107],[s*.095,1.342,-.14],[s*.061,1.301,-.162],[s*.014,1.258,-.159]],.0032,gold,6,14)
+   for(let i=0;i<6;i++){
+    const q=i/5
+    oval(s*(.124-.093*q),1.354-.081*q*q,-.134-.032*q,.006,.006,.006,i%3===0?gem:light,0,8,5)
+   }
+   cord([[s*.025,1.12,-.116],[s*.052,1.155,-.113],[s*.094,1.234,-.135],[s*.137,1.291,-.095]],.0032,gold)
+ }
+ cabochon(0,1.315,-.178,.02,-1)
+ cabochon(0,1.044,-.137,.016,-1)
  emit(torso,'coat').position.y=-1.083
  // layered short coat / dress
  const hem=male?.743:.693-.023*(id%3)
  function panel(start,stop,bottom,wide,col,phase,layer=0){
-   const n=Math.ceil(48*(stop-start)/tau)
-   grid(n,9,col,(u,v)=>{
+   const n=Math.ceil(72*(stop-start)/tau)
+   grid(n,13,col,(u,v)=>{
      let a=start+(stop-start)*u, wave=.012*cos(12*a+phase),f=(1-v)
      let r=(.153+v*.001)+(wide-.153+wave)*f**1.4+layer
      let y=1.007-f*(1.007-bottom+.018*cos(6*a)+.018*cos(a)-.025*abs(2*u-1))
@@ -153,7 +175,17 @@ export function makeHero(slot=0){
    let mid=i*PI/3
    panel(mid-.53,mid+.53,hem+.015*(i%2),.344,i%3===0?dark:accent,0,.008)
    let x=sin(mid),z=cos(mid)
-   oval(.317*x,hem+.046-.018*z,.275*z,.026,.037,.014,gold,0,8,6,mid)
+   // Embroidered leaf motif following each folded panel's surface.
+   const embroider=(u,v)=>{
+    const a=mid+u,f=1-v
+    const w=.164+.001*v+(.191+.012*cos(12*a))*f**1.4
+    return [w*sin(a),1.007-f*(1.007-hem-.015*(i%2)+.018*cos(6*a)+.018*cos(a)-.025*abs(u/.53)),w*.858*cos(a)]
+   }
+   for(let dir of [-1,1]){
+    cord([[0,.091],[.14,.206],[.122,.294],[0,.436]].map(([a,b])=>embroider(dir*a,b)),.0033,gold,5,12)
+    cord([[0,.12],[.18,.096],[.31,.139],[.49,.105]].map(([a,b])=>embroider(dir*a,b)),.0032,light,5,12)
+   }
+   oval(...embroider(0,.208),.013,.024,.007,gem,0,9,6,mid)
  }
  if(male)oval(0,.862,0,.18,.113,.133,dark)
  emit(hip,'skirt').position.y=-.862
@@ -220,7 +252,7 @@ export function makeHero(slot=0){
 
  // facial structure and painted iris layers
  const neck=joint(torso,0,.319,0,'neck'),head=joint(neck,0,.039,0,'head')
- shape([[.015,.008,.012,skin,-.072],[.028,.049,.056,skin,-.065],[.052,.083,.091,skin,-.05],[.091,.123,.123,skin,-.029],[.126,.139,.146,skin,-.013],[.177,.148,.162,skin,-.002],[.257,.147,.16],[.312,.133,.139],[.36,.103,.116],[.38,.054,.084],[.39,.003,.003]],skin,48)
+ shape([[.015,.008,.012,skin,-.072],[.028,.049,.056,skin,-.065],[.052,.083,.091,skin,-.05],[.091,.123,.123,skin,-.029],[.126,.139,.146,skin,-.013],[.177,.148,.162,skin,-.002],[.257,.147,.16],[.312,.133,.139],[.36,.103,.116],[.38,.054,.084],[.39,.003,.003]],skin,72)
  // Conform painted eyes and lashes to the cheek curvature instead of
  // letting an exposed spherical eyeball protrude beyond the profile.
  function paintEye(depth,paint){
@@ -241,6 +273,14 @@ export function makeHero(slot=0){
    oval(s*.161,.055,-.006,.011,.027,.011,gem)
    oval(s*.153,.135,-.018,.015,.023,.007,blend(skin,0xb5787e,.21),-s*.26,10,7)
    cord([[s*.13,.112,-.038],[s*.144,.125,-.035],[s*.149,.153,-.031]],.0036,skin)
+   const rose=blend(skin,0xe3777d,.21)
+   for(let i=0;i<3;i++){
+    let x=.071+i*.0057
+    cord([[s*x,.116,-.011-.143*Math.sqrt(1-(x/.135)**2)],[s*(x+.003),.123,-.015-.147*Math.sqrt(1-((x+.003)/.138)**2)]],.0012,rose,5,3)
+   }
+   // Drop earrings with a chain following the jawline.
+   for(let i=0;i<4;i++)oval(s*(.171+i*.002),.082-i*.011,-.019,.004,.006,.004,i%2?gold:light,0,7,5)
+   cabochon(s*.178,.032,-.019,.012,-1,gem,6)
    emit(head,'face')
    const lid=joint(head,0,.161,0,s<0?'leftEye':'rightEye')
    const iris=joint(lid,0,0,0,s<0?'leftIris':'rightIris')
@@ -251,6 +291,10 @@ export function makeHero(slot=0){
    paintEye(0.0034,()=>cord([[s*.044,.139,-.161],[s*.071,.137,-.157],[s*.092,.149,-.144]],.0017,blend(skin,0x571631,.7)))
    paintEye(0.0063,()=>cord([[s*.091,.183,-.145],[s*.111,.19,-.126],[s*.119,.2,-.111]],.0027,black))
    paintEye(0.0071,()=>cord([[s*.023,.171,-.161],[s*.054,.186,-.162],[s*.081,.186,-.151],[s*.102,.179,-.129],[s*.115,.184,-.113]],male?.004:.0055,black,6,14))
+   for(let i=0;i<(male?1:3);i++){
+    let x=.085+i*.007
+    paintEye(.0078,()=>cord([[s*x,.182,Z],[s*(x+.008),.189-i*.001,Z],[s*(x+.012),.196-i*.002,Z]],.00185,black,5,5))
+   }
    emit(lid,'eyelid').position.y=-.161
    paintEye(0.0033,()=>oval(X,y,Z-.004,.023,.027,.012,black,s*.09,18,10,s*.47))
    paintEye(0.004,()=>oval(X,y-.004,Z-.007,.019,.022,.011,eye,0,18,10,s*.47))
@@ -258,10 +302,14 @@ export function makeHero(slot=0){
    paintEye(0.0056,()=>oval(X,y+.002,Z-.014,.009,.016,.007,black))
    paintEye(0.0064,()=>oval(X-.007,y+.009,Z-.019,.006,.006,.004,white))
    paintEye(0.0072,()=>oval(X+.006,y-.005,Z-.019,.0025,.0025,.002,white))
+   paintEye(.0062,()=>cord([[X-.011,.146,Z],[X,.141,Z],[X+.011,.146,Z]],.0014,blend(gem,white,.52),6,10))
+   paintEye(.0074,()=>oval(X+.009,y+.005,Z,.002,.002,.002,white,0,10,6))
    emit(iris,'iris').position.y=-.161
    cord([[s*.032,.207,-.161],[s*.081,male?.223:.215,-.144],[s*.1,.214,-.127]],male?.006:.004,shade(hair,.35))
  }
- oval(0,.113,-.157,.005,.008,.0033,skin)
+ // Nose bridge, tip and soft lower-lip highlight.
+ shape([[.102,.003,.001,blend(skin,0xb96459,.13),-.154],[.107,.008,.005,skin,-.156],[.112,.007,.007,skin,-.158],[.13,.005,.002,skin,-.158],[.148,.003,.001,skin,-.16]],skin,24)
+ oval(0,.071,-.148,.011,.0024,.0022,blend(skin,white,.35),0,12,5)
  const jaw=joint(head,0,.076,-.151,'mouth')
  cord([[-.023,.078,-.148],[0,.075,-.151],[.023,.078,-.148]],.0018,blend(skin,0x742437,.6))
  emit(head,'features')
@@ -270,12 +318,13 @@ export function makeHero(slot=0){
  emit(jaw,'lips')
  // directional tapered strands and patterned pennants
  function lock(points,w,d,angle,base,tip,headHair=false,fold=false){
-   let p=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a))),N=fold?18:10,M=fold?20:14
+   let p=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a))),N=fold?22:16,M=fold?26:18
    const verts=p.getPoints(M)
    grid(N,M,base,(u,v,i,j)=>{
      let a=tau*u,t=angle+v*.37,l=(.68+.51*sin(v*PI))*(1-Math.pow(v,3))+.003
      let f=l*w*sin(a),b=l*d*cos(a)
      let {x,y,z}=verts[j]
+     if(headHair)b+=l*.0014*cos(a*7+.4*sin(v*PI))
      if(fold)b+=.008*cos(a*6)
      let c=blend(base,tip,Math.pow(v,2.7))
      if(headHair)c.multiplyScalar((.87+.13*cos(2*a))*(1+.32*Math.exp(-((v-.24)**2)*210)+.23*Math.cos(a*7)*Math.pow(cos(a),2)))
@@ -376,6 +425,20 @@ export function makeHero(slot=0){
   }
   star(0,.148,.292,.074)
  }
+ // The clasp carries the character's own enamel constellation and chains.
+ const blades=4+slot%5,offset=.09+.11*(slot%3),cy=male?.206:.148
+ for(let i=0;i<blades;i++){
+   const a=tau*i/blades+offset
+   oval(.046*sin(a),cy+.046*cos(a),.286,.012,.031,.007,i%2?gold:accent,-a,9,5)
+ }
+ cabochon(0,cy,.302,.024,1,gem,blades*2)
+ for(let s of [-1,1]){
+   cord([[s*.008,cy-.018,.293],[s*.085,cy-.061,.292],[s*.154,cy-.01,.224],[s*.17,cy+.049,.149]],.0038,gold,6,19)
+   for(let j=0;j<5;j++){
+    const q=j/4
+    oval(s*(.036+.094*q),cy-.048-.014*sin(PI*q),.296-.032*q*q,.006,.007,.006,j%2?light:gem,0,8,6)
+   }
+ }
  const crown=emit(head,'head')
  const hasCape=[7,4,2,15,11].includes(id)
  if(!hasCape)for(let s of [-1,1]){
@@ -393,7 +456,7 @@ export function makeHero(slot=0){
     let long=hasCape
     let outer=[1,2,4,5,7,11].includes(id)?accent:cloth
     if(long){
-      grid(30,24,outer,(u,h)=>{
+      grid(60,38,outer,(u,h)=>{
          let x=2*u-1,v=1-h,k=1-Math.pow(x,2)
          let y=1.342-v*(.936+.122*k-.02*cos(23*u))
          let z=.112+.305*v+.076*k+.023*sin(u*22)*(.25+v)
@@ -401,7 +464,20 @@ export function makeHero(slot=0){
          let col=u<.05||u>.95||h<.057||abs(h-.122-.084*(1-k))<.021?gold:base
          return [x*(.164+.203*v),y,z,col]
       })
-      star(0,.984,.314,.091)
+      // Raised goldwork on the mantle, pinned to the same deformation as the cloth.
+      function motif(x,v){
+        const u=(1+x)/2,k=1-x*x
+        return [x*(.164+.203*v),1.342-v*(.936+.122*k-.02*cos(23*u)),.12+.305*v+.076*k+.023*sin(u*22)*(.25+v)]
+      }
+      for(let s of [-1,1]){
+       for(let j=0;j<3;j++){
+        let b=.31+j*.14
+        cord([[0,b+.16],[.16,b+.10],[.31,b-.016],[.36,b-.088],[.12,b-.026],[0,b+.067]].map(([x,t])=>motif(s*x,t)),.0045,j===1?gem:gold,6,24)
+       }
+       cord([[0,.88],[.23,.763],[.56,.727],[.79,.556],[.85,.36]].map(([x,t])=>motif(x*s,t)),.0042,gold,6,28)
+      }
+      star(...motif(0,.32),.071,1,gold,4+slot%3)
+      cabochon(...motif(0,.32),.025,1)
     } else {
       for(let s of [-1,1]){
         lock([[s*.072,1.384,.143],[s*.189,1.255,.194],[s*.233,1.053,.236],[s*.224,.83,.256],[s*.187,.752,.332]],.09,.014,.12*s,outer,accent,false,true)

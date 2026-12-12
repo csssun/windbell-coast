@@ -105,6 +105,7 @@ export function chest(type){
  root.userData.animate(0);return root
 }
 export function mob(type){
+ if(type>2)return wild(type)
  const root=new T.Group(),spirit=new T.Group(),key='mob'+type
  root.add(spirit)
  const [c,dark,bright,light]=[
@@ -161,6 +162,71 @@ export function mob(type){
   skin.material.emissive.setRGB(h*.96,h*.37,h*.29)
   for(let i=0;i<2;i++)wings[i].rotation.z=(i?1:-1)*(.39*sin(t*8)+a*.87)
   ring.rotation.set(.23,t*1.6,.12);ring.position.y=-.26+.092*sin(3*t)
+ }
+ root.userData.animate(0);return root
+}
+
+function wild(k){
+ const root=new T.Group(),head=new T.Group(),arms=[],key='wild'+k
+ root.add(head)
+ const [b,end]=batch(head,key),[c,l,d]=[[0xe45130,0xffcd65,0x672641],[0xd64a64,0xffedb9,0x774151],[0x89d4ff,0xfcfeff,0x315ea3],[0x52408c,0xeeb3ff,0x281f55],[0x398fcc,0x96fff6,0x395599],[0x937051,0xffb43e,0x433d4a]][k-3]
+ const round=new T.SphereGeometry(1,22,14),rock=new T.DodecahedronGeometry(1),cone=new T.ConeGeometry(1,2,16)
+ const y=[.46,.57,.68,1,1.15,.88][k-3]
+ b(k===8?rock:round,k===4?l:c,0,0,0,k===3?.59:.41,k===4?.5:.36,.4)
+ for(let s of [-1,1]){
+  b(orb,d,.153*s,.024,.376,.065,.102,.049,-s*.2)
+  b(gem,k===8||k===6?l:0xffffff,.146*s,.054,.417,.027,.038,.021)
+  if(k===5||k===6){
+   b(cone,c,s*.254,.417,0,.161,.283,.16,-s*.28)
+   b(diamond,l,s*.27,.41,.12,.091,.2,.06,-s*.28)
+   b(diamond,l,s*.31,-.13,.24,.19,.095,.087,s*.18)
+  }
+  const [arm,seal]=batch(head,key+'limb'+s)
+  if(k===3){
+   for(let j=-1;j<=1;j++)b(orb,d,s*.53,-.218,j*.236,.09,.31,.069,s*.74)
+   arm(orb,c,s*.17,.12,.17,.242,.195,.18)
+   for(let j of [-1,1])arm(cone,l,s*(.18+j*.12),.31,.19,.1,.187,.1,-s*j*.27)
+  }else if(k===4){
+   arm(orb,0x359968,s*.15,.04,0,.23,.077,.085,s*.65)
+   b(orb,d,s*.18,-.4,.065,.14,.13,.19)
+  }else if(k===5){
+   for(let j of [-1,1])arm(orb,l,0,-.21,j*.18,.088,.23,.1)
+   b(orb,c,s*.14,.039,-.46,.154,.34,.409,-s*.23,.74)
+   b(orb,l,s*.19,.26,-.71,.122,.175,.173,0,.74)
+  }else if(k===6){
+   for(let j=0;j<4;j++)arm(diamond,j===0?l:c,s*(.19+.159*j),.07+j*.085,0,.24,.37-j*.027,.062,-s*.49)
+   arm(cone,d,s*.726,.408,0,.083,.213,.065,-s*.67)
+  }else if(k===7){
+   for(let j=-1;j<=1;j++)for(let n=0;n<7;n++)arm(gem,n===6?l:c,s*(j*.15+.064*sin(n+j)),-.1*n,0,.047,.093,.048)
+  }else{
+   arm(rock,d,0,-.24,0,.19,.276,.19)
+   arm(rock,c,0,-.41,.069,.26,.23,.26)
+   arm(diamond,l,0,-.43,.32,.077,.12,.035)
+   b(rock,d,s*.213,-.568,0,.176,.33,.184)
+   b(rock,c,s*.213,-.722,.064,.21,.16,.25)
+   b(rock,c,s*.436,.173,0,.254,.236,.282)
+   b(diamond,l,s*.437,.441,0,.113,.242,.12,-s*.31)
+  }
+  let a=seal();a.position.set(s*[.52,.31,.219,.31,.21,.515][k-3],k===7?-.265:k===5?-.22:0,k===3?.29:0);arms.push(a)
+ }
+ if(k===4||k===7){
+  b(round,l,0,.248,0,.647,.127,.637)
+  b(round,c,0,.349,0,.622,.291,.619)
+  for(let i=0;i<10;i++)b(orb,l,.452*cos(i*tau/10),.531,.452*sin(i*tau/10),.072,.044,.073)
+  b(orb,l,0,.635,0,.143,.04,.14)
+ }
+ if(k===5){b(orb,l,0,-.096,.369,.17,.117,.143);b(gem,d,0,-.062,.497,.06,.046,.048)}
+ if(k===8)b(diamond,l,0,.27,.319,.088,.11,.07)
+ const skin=end()
+ root.userData.animate=(t,attack=0,hurt=0)=>{
+  const a=sin(attack*pi),h=sin(hurt*pi),wave=sin(t*(k===6?10:3))
+  head.position.set(0,y+(k===7||k===6?.106:.023)*wave+.11*a,.32*a-.107*h)
+  head.rotation.x=.31*a-.22*h
+  skin.material.emissive.setRGB(h*.77,h*.184,h*.08)
+  arms.forEach((arm,i)=>{
+   arm.rotation.z=(i?1:-1)*([.15,.26,.04,.64,.19,.11][k-3]*wave+a*(k===5?.06:.46))
+   arm.rotation.x=k===5?.41*sin(8*t+i*pi):k===8?-a*1.57:k===7?.22*cos(3*t+i):a*.21
+  })
  }
  root.userData.animate(0);return root
 }

@@ -78,12 +78,21 @@ const boxes=[[2.1,31.7,0],[-9,-17,1],[10,7,1],[-18,19,0],[-48,8,2],[-57,-58,2],[
  let o=chest(type);o.position.copy(ready(x,z,.85));o.rotation.y=sin(i*6)*.65-.26;o.userData.cpuShadow=true;scene.add(o)
  return {o,i,type,p:o.position,open:+data.looted.includes(i)}
 })
-const enemies=[[-.4,23,0],[6,8,1],[-8,12,0],[-16,25,1],[-38,15,0],[-50,9,1],[-58,-49,2],[-51,-47,1],[-58,-38,0],[-45,-10,1],[-22,69,0],[-33,52,1],[-21,82,2],[-16,59,0],[-3,-39,2],[-77,13,1],[-79,30,2],[-32,4,0]].map(([x,z,type],i)=>{
- let o=mob(type),home=ready(x,z);o.position.copy(home);if(type===2)o.scale.setScalar(1.58);scene.add(o)
+const species=['风灵','焰灵','守夜星灵','金钳潮蟹','铃伞菇','霜尾狐','夜翼蝠','流光水母','琥珀岩卫']
+const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5]].map(([x,z,kind,level],i)=>{
+ const type=level>=13?2:level>=7?1:0
+ const speed=[2.3,2.1,1.9,1.8,1.55,3.6,3.1,1.65,1.32][kind]
+ const reach=kind===7?4.6:kind===8?3.1:kind===2?3.6:2
+ const windup=reach>2?1.2:kind===5?.49:.72
+ const scale=type===2?1.46:type===1?1.16:1
+ let o=mob(kind),home=ready(x,z);o.position.copy(home);o.scale.setScalar(scale);scene.add(o)
  let bar=document.createElement('span');$('#bars').append(bar);bar.hidden=true
- let maxHP=[280,430,1000][type]
- bar.innerHTML=['风灵','焰灵','守夜星灵'][type]+'<span class="hp"><i></i></span>'
- return {o,home,i,type,bar,hp:maxHP,maxHP,p:o.position,rest:0,attack:0,hurt:0,dead:0}
+ let maxHP=round((225+level*40)*[1,1.23,1.7][type]*(kind===8?1.17:1))
+ let tint=['#fffde9','#ffbd76','#ff8883'][type]
+ bar.innerHTML='<b style="color:'+tint+'">'+['普通','精英','首领'][type]+' · Lv.'+level+'</b>　'+species[kind]+'<span class="hp"><i></i></span>'
+ const tell=new T.Mesh(new T.RingGeometry(.91,1,56).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xff593d,side:T.DoubleSide,transparent:true,depthWrite:false}))
+ tell.visible=false;scene.add(tell)
+ return {o,home,i,type,kind,level,speed,reach,windup,tell,scale,bar,hp:maxHP,maxHP,p:o.position,rest:0,attack:0,hurt:0,dead:0}
 })
 const adv=await adventure({scene,cpu,pos,camera,land,ready,action,icon,data,save,enemies,boxes})
 let idle=0,slot=3,interact=null,animTime=0
@@ -115,8 +124,8 @@ function hit(x,z,r,dmg,caster=id){
  for(let e of enemies)if(e.hp>0&&hypot(x-e.p.x,z-e.p.z)<r+.54){
   ok=true;let n=round(dmg*boost(caster));e.hp-=n;e.hurt=.28;float(n,e.p,e.type===2?2.5:1.6);shake=max(shake,.038)
   if(e.hp<=0){
-    e.o.visible=false;e.bar.hidden=true;e.dead=34+e.type*10;data.kills++
-    let exp=60*(e.type+1),money=80*(1+e.type);data.xp+=exp;data.money+=money;reward()
+    e.attack=0;e.tell.visible=false;e.o.visible=false;e.bar.hidden=true;e.dead=34+e.type*10;data.kills++
+    let exp=48+12*e.level+45*e.type,money=70+10*e.level+50*e.type;data.xp+=exp;data.money+=money;reward()
     if(e.type===2&&!lv(5)){data.levels[5]=1;hp[5]=maximum(5);note('新伙伴 · 森织 加入了旅队')}else note('星晶 +'+money+'　阅历 +'+exp)
     let next=adv.story.kill(e);if(next)note(next)
     save();wallet()
@@ -172,18 +181,21 @@ function encounter(dt){
   let d=dist(pos,e.p);e.rest-=dt;e.hurt=max(0,e.hurt-dt)
   if(d<11&&dist(e.home,pos)<20){
     let a=atan2(pos.x-e.p.x,pos.z-e.p.z);e.o.rotation.y=a
-    if(d>1.6&&e.attack<=0)walk(e.p,sin(a)*dt*2.15,cos(a)*dt*2.15,true)
-    if(d<=2&&e.rest<=0){e.attack=.62;e.rest=2.25}
+    if(d>e.reach*.78&&e.attack<=0)walk(e.p,sin(a)*dt*e.speed,cos(a)*dt*e.speed,true)
+    if(d<=e.reach&&e.rest<=0){e.attack=e.windup;e.rest=e.windup+1.52}
   }else if(dist(e.p,e.home)>.4){let a=atan2(e.home.x-e.p.x,e.home.z-e.p.z);walk(e.p,sin(a)*dt*1.6,cos(a)*dt*1.6,true)}
   if(e.attack>0){
    let prev=e.attack;e.attack=max(0,e.attack-dt)
-   if(prev>.21&&e.attack<=.21&&d<2.55&&abs(e.p.y-pos.y)<1.2){
-    let n=55+35*e.type;hp[id]-=n;lastDamage=t;shake=.1;chime(112,.29);float('−'+n,pos)
+   e.tell.visible=e.attack>.21
+   e.tell.position.copy(e.p);e.tell.position.y+=.09
+   e.tell.scale.setScalar(e.reach+.42);e.tell.material.opacity=.24+.75*(1-e.attack/e.windup)
+   if(prev>.21&&e.attack<=.21&&d<e.reach+.42&&abs(e.p.y-pos.y)<1.2){
+    let n=38+5*e.level+18*e.type;hp[id]-=n;lastDamage=t;shake=.1;chime(112,.29);float('−'+n,pos)
     if(hp[id]<=0){hp[id]=maximum(id);travel(0);note('已在风铃坡苏醒')}
    }
   }
-  if(d<47)e.o.userData.animate(t+e.i, e.attack?1-e.attack/.62:0,e.hurt/.28)
-  if(d<10){anchor(e.bar,e.p,e.type===2?2.95:1.87);e.bar.querySelector('i').style.width=e.hp/e.maxHP*100+'%'}else e.bar.hidden=true
+  if(d<47)e.o.userData.animate(t+e.i, e.attack?1-e.attack/e.windup:0,e.hurt/.28)
+  if(d<14){anchor(e.bar,e.p,e.scale*1.98);e.bar.querySelector('i').style.width=e.hp/e.maxHP*100+'%'}else e.bar.hidden=true
  }
 }
 function openChest(){

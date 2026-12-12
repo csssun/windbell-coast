@@ -45,7 +45,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
    if(key==='forest'||key==='treasure'){
     let list=key==='forest'?enemies.filter(e=>[4,5,9].includes(e.i)&&e.hp>0):boxes.filter(b=>!data.looted.includes(b.i))
     let obj=list.sort((a,b)=>dist(a.p,pos)-dist(b.p,pos))[0]
-    target={p:obj?.p||locations.get('n5').p,key,inside:-1,title:key==='forest'?(obj?'林地星灵':'等待星灵重现'):'未开启的宝箱'}
+    target={p:obj?.p||locations.get('n5').p,key,inside:-1,title:key==='forest'?(obj?'林地魔物':'等待魔物重现'):'未开启的宝箱'}
    }
    if(target&&fromMap)return target.inside!==-1?locations.get('d'+target.inside):target
    if(target&&target.inside!==room)return locations.get(room===-1?'d'+target.inside:'x'+room)

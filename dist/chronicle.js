@@ -39,9 +39,9 @@ export const tales=[
  ['n4','在白帆湾找到海松','这本日志记了整整七年的海流。伊芙总说藏书馆缺一册会呼吸的书，帮我送给她吧。','收下航海日志'],
  ['n2','送日志到潮汐藏书馆','他连每晚的风向都画了下来……从今天起，云栖镇的孩子们可以坐在书桌旁，跟着白帆号去远航。','把日志放上书架']
  ]},
- {title:'林间的守望者',intro:'林地看守的苗圃最近总被星灵打扰。',money:480,xp:320,steps:[
- ['n5','拜访琥珀林的柯伯','附近的星灵吓跑了传粉的蜜蜂。你能替我赶走两只吗？就在琥珀林这片山坡上。','守护苗圃'],
- ['n5','击败 2 只林地星灵后找柯伯','听见了吗？是蜜蜂！今年的蜂蜜一定很甜。下回路过，记得来尝尝。','向柯伯报平安','forest']
+ {title:'林间的守望者',intro:'林地看守的苗圃最近总被魔物打扰。',money:480,xp:320,steps:[
+ ['n5','拜访琥珀林的柯伯','附近的铃伞菇、霜尾狐和琥珀岩卫吓跑了传粉的蜜蜂。你能替我赶走两只吗？就在琥珀林这片山坡上。','守护苗圃'],
+ ['n5','击败 2 只林地魔物后找柯伯','听见了吗？是蜜蜂！今年的蜂蜜一定很甜。下回路过，记得来尝尝。','向柯伯报平安','forest']
  ]}
 ]
 export function chronicle(data,save){
@@ -84,7 +84,7 @@ export function chronicle(data,save){
  function kill(e){
   if(e.i===6&&route(0)==='boss')return advance(0,'boss')
   if(route(4)==='forest'&&[4,5,9].includes(e.i)){
-   s.forest++;save();return '林地星灵　'+s.forest+'/2'+(s.forest===2?'　回去找柯伯':'')
+   s.forest++;save();return '林地魔物　'+s.forest+'/2'+(s.forest===2?'　回去找柯伯':'')
   }
  }
  return {s,current,can,done,route,entries,goal,advance,track,kill}

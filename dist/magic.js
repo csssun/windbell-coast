@@ -52,6 +52,51 @@ function seal(n){
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));return g;
 }
 const sigils=[5,6,7,8].map(seal);
+// Relief ornaments have a raised spine and a coloured rim. Each family shares
+// one cached mesh, while the three spells choreograph it independently.
+const emblems=new Map();
+function emblem(id){
+ if(emblems.has(id))return emblems.get(id);
+ const v=[],col=[],idx=[],{sin,cos}=Math;
+ function leaf(x,y,angle,length,width,bow=0){
+  let start=v.length/3;
+  for(let i=0;i<=8;i++){
+   let p=i/8,w=sin(p*Math.PI)**.7;
+   for(let side=-1;side<=1;side++){
+    let r=length*p,s=width*(side*w+bow*w);
+    v.push(x+r*cos(angle)-s*sin(angle),y+r*sin(angle)+s*cos(angle),side?0:.11*w);
+    col.push(...new T.Color(side===0?white:side===1?accents[id]:colors[id]).toArray());
+   }
+   if(i)for(let j=0;j<2;j++){
+    let k=start+3*i+j;idx.push(k-3,k,k+1,k-3,k+1,k-2)
+   }
+  }
+ }
+ function rays(n,w,bow=0,inner=1){
+  for(let i=0;i<n;i++)leaf(0,0,tau*i/n+tau/4,i%2?inner:1,w,bow)
+ }
+ switch(id){
+  case 0:for(let k=0;k<3;k++)leaf(-.85,.32*k-.32,.18,1.85-.22*k,.095,2.5);break;
+  case 1:for(let i=-1;i<=1;i++)leaf(0,-.55,1.57+.44*i,i?1:1.67,.26,.35);break;
+  case 2:rays(10,.136,.08,.42);break;
+  case 3:rays(6,.075);for(let k=0;k<6;k++){let a=k*tau/6+tau/4;for(let j of [-1,1])leaf(.54*cos(a),.54*sin(a),a+j*.84,.38,.062)}break;
+  case 4:rays(16,.069,1,.64);break;
+  case 5:leaf(0,-.9,1.57,1.8,.072);for(let k=0;k<6;k++)leaf(0,-.66+k*.21,k%2?.79:2.35,.74-k*.062,.147,.46);break;
+  case 6:rays(5,.32,.32);break;
+  case 7:leaf(0,-1,1.57,2,.19,3);break;
+  case 8:leaf(-.77,-.57,.62,1.89,.35,.36);break;
+  case 9:rays(8,.09,.1,.77);break;
+  case 10:for(let k=0;k<3;k++)leaf(-1,-.4+k*.4,0,2,.13,2.3);break;
+  case 11:rays(4,.186);rays(8,.081,0,.46);break;
+  case 12:leaf(.38,1,-2.22,1.34,.16);leaf(-.44,-.067,.17,.89,.131);leaf(.4,.09,-2.17,1.34,.154);break;
+  case 13:for(let i=0;i<6;i++){let a=i*tau/6;leaf(cos(a),sin(a),a+tau/3,1,.12)}break;
+  case 14:leaf(0,-1,1.57,2,.065);for(let i=0;i<5;i++)for(let s of [-1,1])leaf(0,-.63+.27*i,1.57+s*.74,.74-i*.086,.101,s*.65);break;
+  case 15:for(let i=0;i<4;i++){let a=i*tau/4;leaf(cos(a),sin(a),a+tau*.375,Math.SQRT2,.116,.96)}break;
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+ emblems.set(id,geo);return geo
+}
 export function magic(scene,height,deal,restore){
  const live=[];
  const light=new T.PointLight(white,0,12,2); scene.add(light);
@@ -67,7 +112,7 @@ export function magic(scene,height,deal,restore){
  function after(delay,run){live.push({t:-delay,life:1e-6,run(p){if(p===1)run()}})}
  function fx(geo,col,delay,life,fn,count=0,add=false){
   const mat=new T.MeshBasicMaterial({color:col,side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false,blending:add?T.AdditiveBlending:T.NormalBlending});
-  mat.forceSinglePass=true;
+  mat.vertexColors=!!geo.attributes.color;mat.forceSinglePass=true;
   const m=count?new T.InstancedMesh(geo,mat,count):new T.Mesh(geo,mat);
   m.visible=false;m.frustumCulled=false;m.renderOrder=add?12:11;scene.add(m);
   live.push({t:-delay,life,run(p){
@@ -204,6 +249,72 @@ export function magic(scene,height,deal,restore){
    }
    return
   }
+  function choreography(){
+   const {PI,sin,cos,pow}=Math,code=id*3+slot;
+   const n=[7,10,16][slot],duration=[.76,1.24,1.94][slot],size=[.38,.51,.69][slot];
+   fx(emblem(id),0xffffff,0,duration,(m,t)=>{
+    m.position.copy(o);m.rotation.y=Math.atan2(-front.x,-front.z);
+    for(let i=0;i<n;i++){
+     const u=i/n,k=u*tau,s=i%2?1:-1,b=(i>>1)/(n>>1),p=clamp((t-.23*u)/.77),q=ease(p),a=k+5*p,h=sin(PI*p);
+     let X=0,Y=1,Z=0,roll=0,pitch=0,scale=1;
+     function orbit(radius,angle,up,depth=0){X=radius*cos(angle);Y=up;Z=depth+radius*sin(angle);roll=angle}
+     switch(code){
+      case 0:X=s*(.45+2*h);Z=10*p;Y=1+s*h*.66;roll=s*p*3;break;
+      case 1:orbit(.7+p*3,k+14*p,.3+p*4,3);break;
+      case 2:orbit(7*(1-p)+.4,k-10*p,1.5+h*4,3);pitch=p*5;break;
+      case 3:X=.51*sin(11*p);Z=1+9*u;Y=.2+2.9*h;break;
+      case 4:orbit(3*(1-p),a,11*(1-p*p),6);roll=PI;break;
+      case 5:orbit(2+5*q,k,.3+5*h*(.5+b),3);roll=-k*.15;break;
+      case 6:orbit((1-p)*4,k+8*p,6*(1-p),3);break;
+      case 7:orbit(3+h,a,.8+.57*cos(a*3));break;
+      case 8:orbit(6*(1-p),k+3*p,5+h-4*p,4);scale=i%4?1:2;break;
+      case 9:X=s*(1.1-.7*q);Z=u*10;Y=2*q;roll=.7*p;break;
+      case 10:orbit(5*q,k,2.8*(1-q)+.5);pitch=p*PI;break;
+      case 11:orbit(4.7,k+p,6*(1-p)+.5+sin(k*4),3);roll=k-p*4;break;
+      case 12:orbit(2.2*h,k,1.6,3);Y+=sin(k)*2*h;Z=3;break;
+      case 13:X=s*2;Z=3+5*b;Y=7*(1-p)+.3;roll=p*8;break;
+      case 14:orbit(5+h,k+p,3+sin(a)*4,6);Z=6;scale=1.5;break;
+      case 15:X=s*(.4+1.3*h);Y=.22+1.5*q;Z=10*u;roll=-s*.54;break;
+      case 16:orbit(3.4,k+p,.21+2.6*q);roll=-.2*sin(k);break;
+      case 17:orbit(1+6*b,k,.2+4*h,3);roll=-s*h;scale=.8+b;break;
+      case 18:X=s*3*sin(p*tau);Y=1+h;Z=7*h;roll=8*p;break;
+      case 19:orbit((1-p)*4,a,.3+2*p);roll=k-5*p;break;
+      case 20:orbit(2+5*h,k+8*p,7*(1-p)+.5,4);pitch=sin(12*p+k);break;
+      case 21:X=(u-.5)*7;Y=1+1.3*h;Z=9*p-2*Math.abs(u-.5);roll=-1.57+k*.14;break;
+      case 22:orbit(4*(1-p),k-5*p,2,3);Z=3;Y+=sin(k-5*p)*3*(1-p);break;
+      case 23:orbit(4+h,k+6*p,3+3*cos(k+6*p),5);roll+=1.57;break;
+      case 24:X=s*(3-6*p);Z=10*p;Y=1+h;roll=-s*1.34;break;
+      case 25:orbit(1+3*h,k-4*p,3*p,3);pitch=3*p;break;
+      case 26:orbit(7*(1-p),k+3*h,1+3*h,3);roll+=p*7;break;
+      case 27:X=sin(k);Y=4*h;Z=2+3*(i%3);roll=4*p;break;
+      case 28:orbit(5*q,k,1+2*h);scale=.8;break;
+      case 29:orbit(6*q,k,3+5*h+sin(k*7),3);roll=k+6*p;break;
+      case 30:X=7*(u-.5);Y=.36+2*h;Z=10*p;pitch=p*5;break;
+      case 31:X=s*2.8*h;Y=.6+.56*h;Z=10*(1-p);roll=s*.34;break;
+      case 32:X=11*(u-.5);Y=.4+h*(3+cos(k*3));Z=10*p;scale=1.58;pitch=4*p;break;
+      case 33:X=.2*sin(k);Y=7*(1-p);Z=6;roll=p*4;break;
+      case 34:orbit(2+.41*sin(a),k,4*p);roll=0;break;
+      case 35:orbit(4,k,5*h,3);roll=0;scale=i%4?1:2;break;
+      case 36:X=s*.97*sin(14*p);Y=1+sin(k);Z=10*p;roll=s*.7;break;
+      case 37:orbit(3.6,k,1+2*h);roll=s*.31;break;
+      case 38:orbit(6*(1-p),k+4*p,8*(1-p),3);roll=.4*s;scale=1.6;break;
+      case 39:X=s*.75;Y=.3+2*h;Z=2+8*u;roll=s*p*3;break;
+      case 40:orbit(6*q,k,.34+.73*h);pitch=PI*.5;break;
+      case 41:orbit(5,k+1.3*p,.2+4*q,3);pitch=p*PI;scale=1.26;break;
+      case 42:X=s*(2-4*p);Y=1+1.6*h;Z=9*p;roll=s*.9;break;
+      case 43:orbit(3*(1-p),k+9*p,.33+3*p);roll=-.4;break;
+      case 44:X=6*s*b;Z=10*p-2*b;Y=1.7+4*h+b*sin(11*p)*2;roll=-s*1.28;scale=1.54;break;
+      case 45:X=s*(2-4*p);Y=.3+3*p;Z=8*p;roll=s*PI*p;break;
+      case 46:orbit(5*(1-p),k-9*p,1+.9*cos(k),3);pitch=5*p;break;
+      case 47:orbit(7*(1-p),k+8*p,3+4*(1-p)*sin(2*a),5);roll=-9*p;pitch=k;break;
+     }
+     dummy.position.set(X,Y,-Z);dummy.rotation.set(pitch,.45*sin(k+p*4),roll);
+     dummy.scale.setScalar(.0001+scale*size*pow(h,.55));dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)
+    }
+    return clamp((1-t)*8)
+   },n)
+  }
+  choreography();
   glyph(o,ult?4.7:1.05,0,ult?2.15:.52,!ult);
   if(ult)glyph(a,8,.21,1.84);
   flare(o,ult?95:46);

@@ -105,6 +105,163 @@ def window(x,y,z,flowers=False,shutter=False):
    q=p+V((R.uniform(-.17,.17),R.uniform(.08,.22),R.uniform(.06,.4)))
    tube(alt('639936'),p,q,.115,.012,5)
    if R.random()<.65:tube(R.choice(['fff3b0','f75068','ff9055','fef9df']),q,q+Z*.105,.075,.034,5)
+def dial(x,y,z,r,n=12,hands=False):
+ # Inlaid enamel + hammered brass. Positive Y is the street-facing side.
+ def disk(col,d,rr,N=20):
+  tube(col,(x,y+d-.032,z),(x,y+d,z),rr*r,n=N)
+ disk(dark,.02,1.06);disk(gold,.04,1);disk('10405a',.055,.93)
+ if not lite:disk('278390',.065,.72);disk('125169',.07,.61)
+ def arm(a,t,off=.083):return V((x+r*t*sin(a),y+off,z+r*t*cos(a)))
+ if lite:n//=2
+ for j in range(n):
+  a=2*pi*j/n
+  if not lite:beam(pale,arm(a,.78),arm(a,.89),.036*r)
+  u=arm(a,.69);v=arm(a+.37*pi/n,.23);w=arm(a-.37*pi/n,.23)
+  pts=[u,v,arm(a,.07),w]
+  polygon(gold if j%2==0 else pale,pts,Y)
+  polygon('ef9126',[arm(a,.69,.084),arm(a+.37*pi/n,.23,.084),arm(a,.07,.084)],Y)
+ if hands:
+  for a,l in [(-.93,.53),(1.14,.82)]:
+   beam('fff9ce',arm(a,-.15,.12),arm(a,l,.12),.063*r)
+ disk(gold,.16,.118,8)
+def balcony(y,w,z):
+ box(dark,0,y+.365,z,w,.72,.135)
+ box('bf734a',0,y+.365,z+.071,w+.04,.77,.058)
+ box(gold,0,y+.719,z+.02,w,.03,.022)
+ for s in [-1,1]:
+  x=s*(w/2-.085)
+  beam(wood,(x,y,z-.56),(x,y+.65,z-.035),.116)
+  box(wood,x,y+.38,z+.45,.086,.69,.077)
+  box(dark,x,y+.693,z+.284,.098,.094,.564)
+  drum(gold,z+.55,.123,.094,.01,6,x,y+.693)
+ for h in [.17,.51]:box('423641',0,y+.696,z+h,w,.057,.043)
+ box(wood,0,y+.696,z+.536,w+.1,.095,.045)
+ if not lite:
+  k=round(w/.335);d=(w-.17)/k
+  for j in range(k):
+   x=-w*.5+.085+(j+.5)*d
+   for s in [-1,1]:
+    for h in [.165,.51]:beam('343141',(x,y+.697,z+h),(x+d*.49*s,y+.697,z+.335),.024)
+   tube(gold,(x,y+.68,z+.335),(x,y+.74,z+.335),.05,n=6)
+def lantern(x,y,z):
+ beam(dark,(x,y,z),(x,y+.52,z),.065)
+ beam('9e6147',(x,y,z-.29),(x,y+.35,z),.055)
+ y+=.45
+ drum(dark,z-.18,.21,.031,n=6,x=x,y=y)
+ drum('165660',z-.275,.145,.22,.042,6,x,y)
+ drum('ffd16b',z-.61,.34,.134,.183,6,x,y)
+ drum(dark,z-.64,.055,.165,.165,6,x,y)
+ drum(gold,z-.75,.12,.024,.075,6,x,y)
+ if not lite:
+  for v in ring(6,1,pi/6):
+   c=V((x,y,z))
+   tube(dark,c+v*.134-Z*.61,c+v*.184-Z*.27,.014,n=4)
+def facade():
+ # Timber corbels, leaded fanlights, rainwater pipes and eave trims
+ for i in range(4):
+  side(i*pi/2)
+  y=3.5 if i%2 else 3
+  w=6 if i%2 else 7
+  if i%2==0:
+   dial(0,y+.345,8.42,.438,8)
+   for s in [-1,1]:
+    beam('b36b48',(0,y+.295,8.12),(s*.83,y+.295,7.79),.082)
+    beam(wood,(s*1.04,y+.21,6.17),(s*2.12,y+.21,6.9),.073)
+    lantern(s*1.086,y+.12,2.84)
+   balcony(y+.14,1.76,3.26)
+  elif not lite:balcony(y+.14,1.82,3.26)
+  for s in [-1,1]:
+   for x in [w*.5-.09,1.02]:
+    box('a05d42',s*x,y+.118,2.81,.264,.207,.117)
+    box('af6949',s*x,y+.194,5.45,.29,.244,.173)
+    if not lite:
+     for z in [2.735,2.894,5.353,5.54]:box('d89c60',s*x,y+(.118 if z<4 else .194),z,.309,.267,.043)
+     for z in [.64,2.42]:tube('d3914a',(s*x,y+.145,z),(s*x,y+.177,z),.042,n=6)
+   if i%2:
+    x=s*2.69
+    tube('3c635d',(x,y+.168,.26),(x,y+.168,4.86),.058,n=8)
+    tube('3c635d',(x,y+.168,4.86),(x,y+.59,5.265),.062,n=8)
+    for z in [.31,2.84,4.748]:drum('be8454',z,.064,.084,n=8,x=x,y=y+.168)
+    drum('3c635d',5.16,.14,.088,.147,8,x,y+.566)
+   if i==0:
+    for x in [.18,.52]:
+     for z in [.49,1.81]:tube(gold,(s*x,y+.234,z),(s*x,y+.249,z),.032,n=6)
+    for z in [.79,1.513]:
+     for m in [-1,1]:
+      beam('b2784b',(s*.36,y+.211,z+m*.22),(s*.12,y+.211,z),.035)
+      beam('b2784b',(s*.36,y+.211,z+m*.22),(s*.60,y+.211,z),.035)
+    for h in [2.25,2.39]:beam(wood,(s*.962,y+.09,h),(s*.962,y+.98,2.41),.059)
+  if not lite:
+   for j in range(14):
+    x=(j-6.5)*(w-.09)/13
+    box('9b5438',x,y+.236,5.624,.115,.244,.136)
+    box(pale,x,y+.35,5.629,.06,.027,.06)
+ side(0)
+ for s in [-1,1]:
+  tube('385350',(s*4.09,-3.725,5.29),(s*4.09,3.725,5.29),.073,n=8)
+  for j in range(9):
+   y=(j-4)*.91
+   tube('926346',(s*4.09,y-.028,5.29),(s*4.09,y+.028,5.29),.087,n=8)
+  y=s*3.672
+  drum('235769',9.53,.25,.116,.082,8,0,y)
+  drum(gold,9.78,.159,.055,.14,8,0,y)
+  drum(gold,9.939,.35,.14,.003,8,0,y)
+  if not lite:
+   for j in range(11):
+    p=j*.35+.24
+    for sign in [-1,1]:
+     x=sign*p
+     beam('ab6244',(x,y,9.317-p),(x,y,9.137-p),.074)
+     drum('f2c47c',9.055-p,.102,.026,.07,5,x,y)
+def tower_detail():
+ for j in range(8):
+  side(j*pi/4)
+  if j%2==0:dial(0,3.94,17.525,1.154,12,True)
+  else:
+   lantern(0,4.025,19.067)
+   for s in [-1,1]:beam('f3d89f',(s*1.4,3.91,18.88),(s*.99,3.91,19.275),.097)
+  for s in [-1,1]:
+   for z in [7.965,13.913,14.192]:
+    box('dbc39c',s*1.036,3.618+(z<8)*.155,z,.284,.407,.166)
+  if not lite:
+   for z,y in [(8.915,3.365),(2.455,3.617)]:
+    if j==0 and z<3:continue
+    for k in [-1,1]:
+     for m in range(4):
+      h=z+.48+m*.98
+      for s in [-1,1]:
+       for u in [-1,1]:
+        beam('c49460',(k*.53,y+.323,h+.46*u),(k*.53+.34*s,y+.323,h),.027)
+   for x in [-1.26,-.86,-.43,0,.43,.86,1.26]:
+    box('bd8656',x,4.044,19.714,.196,.3,.225)
+ side(0)
+ for s in [-1,1]:lantern(s*1.161,4.5,2.479)
+def mill_detail():
+ for i in range(16):
+  side(i*pi/8)
+  for h in [5.54,6.31]:beam('622f23',(0,3.026,h),(1.162,2.8,h),.082)
+  for j in [1,2,3]:
+   f=j*.25
+   x=f*1.162;y=3.03-f*.226
+   box('a15d43',x,y,5.87,.053,.063,.774)
+  drum(gold,6.353,.158,.084,.015,6,0,3.032)
+  if not lite:
+   for k in range(10):
+    r=2.849-k*.277;z=10.736+k*.37
+    tube('ffa664',(0,r,z),(0,r-.365,z+.375),.032,n=5)
+ side(0)
+def gate_detail():
+ for j in [0,pi]:
+  side(j)
+  dial(0,1.92,5.939,.453,8)
+  for s in [-1,1]:
+   lantern(s*2.941,1.98,4.92)
+   for i in range(5):
+    box('9d765c',s*(.75+i*.36),1.724,6.19,.152,.244,.23)
+   for z in [1.71,5.038]:
+    box('edba74',s*4.25,1.99,z,1.49,.046,.061)
+ side(0)
+
 def house():
  box('827069',0,0,-.58,7.08,6.08,1.7)
  box(plaster,0,0,2.92,7,6,5.5)
@@ -174,6 +331,7 @@ def house():
  side(0)
  box(stone,2,-1.74,9.19,1.05,1.05,.19)
  for i in [-1,1]:drum(red,9.23,.38,.21,.16,10,2+.23*i,-1.74)
+ facade()
  done('House')
 def spire(z,r,h,n=12):
  last=r;zz=z
@@ -233,6 +391,7 @@ def tower():
  tube(gold,(0,4.33,2.78),(0,4.45,2.78),.27,n=8)
  drum('8d5841',19.72,.54,4.1,4.39,8)
  spire(20.26,4.58,8.25,8)
+ tower_detail()
  done('Tower')
 def mill():
  drum(stone,-1,2.44,3.11,2.96,24)
@@ -260,6 +419,7 @@ def mill():
  for j in range(10):
   drum(alt(red),10.7+j*.37,.39,2.86-j*.277,2.49-j*.277,24)
  drum(gold,14.2,.61,.16,.02)
+ mill_detail()
  obj=done('Windmill')
  for i in range(4):
   # Define the rotor in local X-Z. Blender Y corresponds to the turbine shaft.
@@ -310,6 +470,7 @@ def gate():
   tube(gold,(0,1.73*k,5.92),(0,1.88*k,5.92),.34,n=5)
  box('b19178',0,0,6.45,5.1,3.42,.33)
  for k in range(8):box('d8bd9e',0,(k-3.5)*.484,6.98-abs(k-3.5)*.11,5.26,.51,.23)
+ gate_detail()
  done('Gate')
 def props():
  drum(stone,-.63,1.13,.3,.24,8)
