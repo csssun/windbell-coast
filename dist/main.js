@@ -98,7 +98,7 @@ function use(){
  if(!a)return
  if(a.key[0]==='d')return changeRoom(+a.key[1])
  if(a.key[0]==='x')return changeRoom(-1)
- state='speech';keys={};padX=padY=0;$('#hud').style.visibility='hidden'
+ unlockView();state='speech';keys={};padX=padY=0;$('#hud').style.visibility='hidden'
  $('#toast').style.opacity=0;adv.open(a);chime(687,.18)
 }
 function anchor(el,p,y){
@@ -308,7 +308,7 @@ function refresh(){
  $('#life')?.remove()
  $('#hud').insertAdjacentHTML('beforeend','<section id="life"><div><b>'+names[id]+'　Lv. '+lv(id)+'</b><small></small></div><span class="hp"><i></i></span></section>')
  $('#controls').innerHTML=['wing','wind','nova','strike'].map((k,n)=>'<button class="skill" data-do="cast" data-n="'+n+'" title="'+(skills[id][n]?.name||'普通攻击')+'">'+icon(k)+'<em></em>'+key('ERQJ'[n])+'</button>').join('')
- $('footer').innerHTML=key('W A S D')+' 移动　'+key('Shift')+' 疾跑　'+key('空格')+' 跳跃'
+ $('footer').innerHTML=key('W A S D')+' 移动　'+key('Shift')+' 疾跑　'+key('空格')+' 跳跃　移动鼠标转向　'+key('Esc')+' 释放鼠标'
  $('#jump').innerHTML=icon('jump');wallet();drawMap(mini)
 }
 function status(){
@@ -333,7 +333,7 @@ function card(i,a='',extra=''){
 }
 let viewPage=null
 function show(k){
- $('#toast').style.opacity=0;adv.clear();state=k;keys={};padX=padY=0;panel.hidden=false;$('#hud').style.visibility='hidden'
+ $('#toast').style.opacity=0;unlockView();adv.clear();state=k;keys={};padX=padY=0;panel.hidden=false;$('#hud').style.visibility='hidden'
  let body='',title={journal:'任务日志',heroes:'旅队图鉴',bag:'旅行背包',star:'星海祈愿',gear:'设置与操作',map:'风铃海岸',results:'星辰回响'}[k]
  let i=selection
  if(k==='journal'){body=adv.log(viewPage??adv.story.s.track);viewPage=null}
@@ -346,7 +346,7 @@ function show(k){
  }else if(k==='map'){
    body='<div class="split atlas"><canvas width="650" height="650" id="chart"></canvas><div><h2>地标传送</h2><p>选择目的地即可传送。金色星标指向任务目标。</p>'+spots.map(([name,x,z],n)=>action('travel',(data.visits.includes(n)?'✦　':'◇　')+name+'　'+round(hypot(mapPos().x-x,mapPos().z-z))+' m',n)).join('')+'<div class="destinations">'+['风笛旅店','潮汐藏书馆','青瓷工坊'].map((v,j)=>action('doorway',v,j)).join('')+'</div><p>◆ 宝箱　<span style="color:#ff8173">●</span> 首领　<span style="color:#5be9ff">●</span> 地标</p></div></div>'
  }else if(k==='gear'){
-   body='<div class="split help"><div><h2>操作指南</h2>'+[['W A S D','移动'],['Shift / 空格','疾跑 / 跳跃'],['拖动 / 滚轮','转动镜头 / 缩放'],['左键 / J','普通攻击，长按 J 连击'],['E / R / Q','两种战技 / 奥义'],['1 – 4 / F','切换角色 / 交谈、进门、调查或开箱'],['L','任务日志与追踪'],['M / C / G / B','地图 / 角色 / 祈星 / 背包'],['Esc / H','关闭 / 设置']].map(([a,b])=>'<p>'+key(a)+'　'+b+'</p>').join('')+'</div><div><h2>游戏设置</h2>'+action('sound','音效　'+(data.sound?'开启':'关闭'))+action('cinema','奥义动画　'+(data.cinema?'开启':'关闭'))+(cpu?'':action('quality','画质　'+(data.quality?'精细':'流畅')))+action('home','返回风铃坡')+'<p>当前进度自动保存在此浏览器。</p><p class="tech">'+(cpu?'软件渲染 · 兼容模式':'WebGL 2')+'　'+fps+' FPS<br>画面三角形　'+renderer.info.render.triangles.toLocaleString()+'</p></div></div>'
+   body='<div class="split help"><div><h2>操作指南</h2>'+[['W A S D','移动'],['Shift / 空格','疾跑 / 跳跃'],['移动鼠标 / 滚轮','转动镜头 / 缩放，触屏拖动'],['单击场景 / Esc','锁定视角跟随 / 释放鼠标'],['左键 / J','普通攻击，长按 J 连击'],['E / R / Q','两种战技 / 奥义'],['1 – 4 / F','切换角色 / 交谈、进门、调查或开箱'],['L','任务日志与追踪'],['M / C / G / B','地图 / 角色 / 祈星 / 背包'],['Esc / H','关闭 / 设置']].map(([a,b])=>'<p>'+key(a)+'　'+b+'</p>').join('')+'</div><div><h2>游戏设置</h2>'+action('sound','音效　'+(data.sound?'开启':'关闭'))+action('cinema','奥义动画　'+(data.cinema?'开启':'关闭'))+(cpu?'':action('quality','画质　'+(data.quality?'精细':'流畅')))+action('home','返回风铃坡')+'<p>当前进度自动保存在此浏览器。</p><p class="tech">'+(cpu?'软件渲染 · 兼容模式':'WebGL 2')+'　'+fps+' FPS<br>画面三角形　'+renderer.info.render.triangles.toLocaleString()+'</p></div></div>'
  }else if(k==='results'){
    body='<div class="result '+(drawn.length===1?'single':'')+'">'+drawn.map(([j,fresh],n)=>'<div style="animation-delay:'+n*.06+'s">'+card(j,'select')+'<p>'+(fresh?'新伙伴':'阅历 +'+(j<6?100:j<12?200:400))+'</p></div>').join('')+'</div><div class="row">'+action('star','返回星池')+action('heroes','查看旅队','','gold')+'</div>'
  }
@@ -413,6 +413,7 @@ onkeydown=e=>{
  if(e.repeat)return
  if(state==='speech'&&['KeyF','Enter','Space'].includes(k)){e.preventDefault();$('#speech button')?.click();return}
  let m={KeyL:'journal',KeyC:'heroes',KeyG:'star',KeyB:'bag',KeyH:'gear',KeyM:'map'}[k]
+ if(k==='Escape'&&!state){freeCursor=true;unlockView();return}
  if(k==='Escape'||m===state)return close()
  if(m)return act(m)
  if(state)return
@@ -424,18 +425,55 @@ onkeydown=e=>{
  if(slot!==-1)cast(slot)
 }
 onkeyup=e=>{keys[e.code]=false}
-onblur=()=>{keys={};padX=padY=0;drag=null}
-let drag=null
-canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,sum:0,id:e.pointerId}}
-canvas.onpointermove=e=>{
- if(!drag||e.pointerId!==drag.id)return
- let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.sum+=hypot(dx,dy)
- yaw-=dx*.005;pitch=clamp(pitch+dy*.004,-.42,1.14)
+let drag=null,freeCursor=false
+function unlockView(){
+ drag=null
+ if(document.pointerLockElement===canvas)document.exitPointerLock()
 }
-canvas.onpointerup=e=>{if(drag?.sum<5&&e.button===0)cast(3);drag=null}
+function look(dx,dy){
+ yaw-=dx*.005
+ pitch=clamp(pitch+dy*.004,-.42,1.14)
+}
+onblur=()=>{keys={};padX=padY=0;unlockView()}
+document.addEventListener('pointerlockchange',()=>{
+ if(document.pointerLockElement===canvas){
+  if(state||document.hidden)return unlockView()
+  freeCursor=false
+ }else if(!state)freeCursor=true
+})
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onmousemove=e=>{
+ if(state||cutTime||freeCursor||e.altKey||drag||document.hidden)return
+ if(e.sourceCapabilities?.firesTouchEvents)return
+ look(e.movementX,e.movementY)
+}
+canvas.onpointerdown=e=>{
+ if(state||cutTime)return
+ if(e.pointerType==='mouse'){
+  if(e.button!==0)return
+  const resume=freeCursor
+  freeCursor=false
+  if(document.pointerLockElement!==canvas){
+   try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}
+  }
+  if(!resume)cast(3)
+  return
+ }
+ canvas.setPointerCapture(e.pointerId)
+ drag={x:e.clientX,y:e.clientY,sum:0,id:e.pointerId}
+}
+canvas.onpointermove=e=>{
+ if(!drag||e.pointerId!==drag.id||state||cutTime)return
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.sum+=hypot(dx,dy)
+ look(dx,dy)
+}
+canvas.onpointerup=e=>{
+ if(drag?.id!==e.pointerId)return
+ if(drag.sum<5&&e.button===0&&!state&&!cutTime)cast(3)
+ drag=null
+}
 canvas.onpointercancel=()=>drag=null
-canvas.onwheel=e=>zoom=clamp(zoom+e.deltaY*.004,2.3,10)
+canvas.onwheel=e=>{if(!state&&!cutTime)zoom=clamp(zoom+e.deltaY*.004,2.3,10)}
 const pad=$('#pad')
 function steer(e){
  let b=pad.getBoundingClientRect(),x=(e.clientX-b.left-b.width/2)/38,y=(e.clientY-b.top-b.height/2)/38,l=max(1,hypot(x,y))
