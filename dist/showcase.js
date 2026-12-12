@@ -26,7 +26,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   tmp.position.set(8*Math.sin(i*2.4),.32+i%19*.53,8*Math.cos(i*2.4));tmp.scale.set(.68,1+(i%5)*.45,.68);tmp.updateMatrix();dust.setMatrixAt(i,tmp.matrix)
  }
  scene.add(dust)
- let trial,object,model=-1,isMob=false,clock=0,angle=0,tilt=.08,distance=1,spell=0,elapsed=10,drag,fx=magic(scene,()=>0,()=>{},()=>{}),wide=0
+ let portrait=false,trial,object,model=-1,isMob=false,clock=0,angle=0,tilt=.08,distance=1,spell=0,elapsed=10,drag,fx=magic(scene,()=>0,()=>{},()=>{}),wide=0
  function reset(){
   panel.classList.remove('museum')
   if(!object)return
@@ -37,6 +37,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
  }
  function present(monster,i){
   reset()
+  portrait=false
   isMob=monster;model=(i+16)%16
   const j=model,roster=monster?species:names
   object=monster?mob(j):makeHero(j);object.rotation.y=monster?0:Math.PI
@@ -63,6 +64,22 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   panel.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>present(monster,+b.dataset.index))
   panel.querySelector('.picked[data-index]').scrollIntoView({inline:'center',block:'nearest'})
   panel.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>play(+b.dataset.fx))
+  if(!monster){
+   const views=document.createElement('div')
+   views.className='modelViews'
+   for(const [i,title] of ['正面','侧面','背面','面部'].entries()){
+    const b=document.createElement('button')
+    b.textContent=title
+    b.onclick=()=>{
+     portrait=i===3
+     angle=[0,Math.PI*.5,Math.PI,.19][i]
+     tilt=portrait?.05:.01
+     distance=portrait?.245:1.04
+    }
+    views.appendChild(b)
+   }
+   panel.appendChild(views)
+  }
   const lens=panel.querySelector('.lens')
   lens.onpointerdown=e=>{drag=[e.clientX,e.clientY];lens.setPointerCapture(e.pointerId)}
   lens.onpointermove=e=>{
@@ -71,10 +88,11 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
    drag=[e.clientX,e.clientY]
   }
   lens.onpointerup=lens.onpointercancel=()=>drag=null
-  lens.onwheel=e=>{distance=T.MathUtils.clamp(distance+e.deltaY*.00085,.46,1.55);e.preventDefault()}
+  lens.onwheel=e=>{distance=T.MathUtils.clamp(distance+e.deltaY*.00085,isMob?.46:.245,1.55);e.preventDefault()}
  }
  function play(k){
   if(isMob&&k!==0&&(model<14||k!==1))return
+  if(portrait){portrait=false;distance=1}
   spell=k;elapsed=0
   if(isMob){
    object.position.set(0,0,0)
@@ -107,7 +125,12 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   const range=isMob?(model===12||model===15?18:model>=9?14:trial.reach*2.8+3.8):13.82
   const focus=isMob?(model===15?4:model===12||model<9?0:2.9):3.8
   const d=(4.12*distance*(1-wide)+wide*range)*(narrow?1.7:1),a=angle+wide*1.83,v=tilt+(isMob?.72:.34)*wide
-  const center=new T.Vector3(0,1.01+Math.max(0,1-distance)*.91+wide*.25,focus*wide)
+  const center=new T.Vector3(0,1.01+(isMob?Math.max(0,1-distance)*.91:0)+wide*.25,focus*wide)
+  if(!isMob && distance<1){
+   const head=object.getObjectByName('head')
+   const face=head.localToWorld(new T.Vector3(0,.154,-.043))
+   center.lerp(face,Math.min(1,(1-distance)/.755)*(1-wide))
+  }
   cam.position.set(Math.sin(a)*d*Math.cos(v),Math.sin(v)*d,Math.cos(a)*d*Math.cos(v)).add(center)
   cam.lookAt(center);cam.updateProjectionMatrix()
   cam.projectionMatrix.elements[8]=narrow?0:.25;cam.projectionMatrix.elements[9]=narrow?-.24:0
