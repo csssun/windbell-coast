@@ -41,6 +41,9 @@ function render(){
  if(adv.room<0){land.update(t);sky(t)}
  renderer.render(adv.area,camera);adv.drawMarkers()
 }
+import {warning,habits} from './encounter.js'
+import {burst} from './burst.js'
+import {showcase} from './showcase.js'
 import {chest,mob} from './props.js'
 import {adventure} from './adventure.js'
 import {icon} from './icons.js'
@@ -78,21 +81,21 @@ const boxes=[[2.1,31.7,0],[-9,-17,1],[10,7,1],[-18,19,0],[-48,8,2],[-57,-58,2],[
  let o=chest(type);o.position.copy(ready(x,z,.85));o.rotation.y=sin(i*6)*.65-.26;o.userData.cpuShadow=true;scene.add(o)
  return {o,i,type,p:o.position,open:+data.looted.includes(i)}
 })
-const species=['风灵','焰灵','守夜星灵','金钳潮蟹','铃伞菇','霜尾狐','夜翼蝠','流光水母','琥珀岩卫']
-const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5]].map(([x,z,kind,level],i)=>{
+const species=['风灵','焰灵','守夜星灵','金钳潮蟹','铃伞菇','霜尾狐','夜翼蝠','流光水母','琥珀岩卫','翡翠甲虫','燃灯蛾','白棘山羊','蓝环章鱼','星盘机偶','霜冠鹿王','赤曜翼龙']
+const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5],[-15,40,9,3],[10,32,10,4],[4,-2,11,7],[-33,72,12,9],[-67,-37,13,13],[-66,-10,14,22],[-36,-58,15,28],[-45,41,11,10],[-68,26,9,8],[-27,-42,13,12],[-3,70,12,8],[-46,-24,10,11]].map(([x,z,kind,level],i)=>{
  const type=level>=13?2:level>=7?1:0
- const speed=[2.3,2.1,1.9,1.8,1.55,3.6,3.1,1.65,1.32][kind]
- const reach=kind===7?4.6:kind===8?3.1:kind===2?3.6:2
- const windup=reach>2?1.2:kind===5?.49:.72
+ const speed=[2.3,2.1,1.9,1.8,1.55,3.6,3.1,1.65,1.32,1.92,1.7,2.38,1.6,1.63,2.52,2.1][kind]
+ const reach=[5.6,7,5.7,4.8,8,7.3,7][kind-9]??(kind===7?4.6:kind===8?3.1:kind===2?3.6:2)
+ const windup=kind>=14?1.65:reach>2?1.2:kind===5?.49:.72
  const scale=type===2?1.46:type===1?1.16:1
  let o=mob(kind),home=ready(x,z);o.position.copy(home);o.scale.setScalar(scale);scene.add(o)
  let bar=document.createElement('span');$('#bars').append(bar);bar.hidden=true
- let maxHP=round((225+level*40)*[1,1.23,1.7][type]*(kind===8?1.17:1))
+ let maxHP=round((225+level*40)*[1,1.23,1.7][type]*(kind>=14?1.43:kind===8?1.17:1))
  let tint=['#fffde9','#ffbd76','#ff8883'][type]
  bar.innerHTML='<b style="color:'+tint+'">'+['普通','精英','首领'][type]+' · Lv.'+level+'</b>　'+species[kind]+'<span class="hp"><i></i></span>'
- const tell=new T.Mesh(new T.RingGeometry(.91,1,56).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xff593d,side:T.DoubleSide,transparent:true,depthWrite:false}))
- tell.visible=false;scene.add(tell)
- return {o,home,i,type,kind,level,speed,reach,windup,tell,scale,bar,hp:maxHP,maxHP,p:o.position,rest:0,attack:0,hurt:0,dead:0}
+ const e={o,home,i,type,kind,level,speed,reach,windup,scale,bar,hp:maxHP,maxHP,p:o.position,rest:0,attack:0,hurt:0,dead:0}
+ e.fx=warning(scene,land.floorY,e)
+ return e
 })
 const adv=await adventure({scene,cpu,pos,camera,land,ready,action,icon,data,save,enemies,boxes})
 let idle=0,slot=3,interact=null,animTime=0
@@ -124,7 +127,7 @@ function hit(x,z,r,dmg,caster=id){
  for(let e of enemies)if(e.hp>0&&hypot(x-e.p.x,z-e.p.z)<r+.54){
   ok=true;let n=round(dmg*boost(caster));e.hp-=n;e.hurt=.28;float(n,e.p,e.type===2?2.5:1.6);shake=max(shake,.038)
   if(e.hp<=0){
-    e.attack=0;e.tell.visible=false;e.o.visible=false;e.bar.hidden=true;e.dead=34+e.type*10;data.kills++
+    e.attack=0;e.fx.root.visible=false;e.o.visible=false;e.bar.hidden=true;e.dead=34+e.type*10;data.kills++
     let exp=48+12*e.level+45*e.type,money=70+10*e.level+50*e.type;data.xp+=exp;data.money+=money;reward()
     if(e.type===2&&!lv(5)){data.levels[5]=1;hp[5]=maximum(5);note('新伙伴 · 森织 加入了旅队')}else note('星晶 +'+money+'　阅历 +'+exp)
     let next=adv.story.kill(e);if(next)note(next)
@@ -148,10 +151,10 @@ function cast(k){
  const source=pos.clone(),caster=id,release=()=>{magicFX.cast(caster,k,source,aim);if(k===2){surge=2.35;shake=.17;chime(82,.95,0,.22)}}
  if(k===2&&data.cinema){
   $('#toast').style.opacity=0;
-  cutTime=1.38;const cut=$('#cut');cut.hidden=false
-  cut.innerHTML='<div class="rays"></div><b style="'+pic(id)+'"></b><div class="flash"></div><article>'+names[id]+'　✦　奥义<h1>'+skills[id][2].name+'</h1></article>'
-  cut.dataset.motion=id%4;for(let i=0;i<9;i++)chime(f*(1+i/6),.45,i*.09)
-  setTimeout(()=>{cut.hidden=true;cutTime=0;release()},1380)
+  cutTime=1.6;const cut=$('#cut');cut.hidden=false
+  burst(cut,id,names[id],skills[id][2].name,tints[id])
+  for(let i=0;i<9;i++)chime(f*(1+i/6),.45,i*.09)
+  setTimeout(()=>{cut.hidden=true;cutTime=0;release()},1600)
  }else release()
 }
 function walk(p,dx,dz,monster=false){
@@ -167,7 +170,8 @@ function walk(p,dx,dz,monster=false){
   }
   if(y<.13||hypot(x,z)>125||land.blocked(x,z,p.y,.39)||y-p.y>.33)continue
   if(boxes.some(b=>abs(x-b.p.x)<.91&&abs(z-b.p.z)<.65))continue
-  if(!monster&&enemies.some(e=>e.hp>0&&hypot(x-e.p.x,z-e.p.z)<.75&&dist(p,e.p)>.72))continue
+  if(enemies.some(e=>e.hp>0&&e.p!==p&&hypot(x-e.p.x,z-e.p.z)<e.scale*.48+.31&&hypot(x-e.p.x,z-e.p.z)<dist(p,e.p)))continue
+  if(monster&&hypot(x-pos.x,z-pos.z)<.84&&hypot(x-pos.x,z-pos.z)<dist(p,pos))continue
   p[axis]+=delta
   if(monster||!airborne)p.y=y
  }
@@ -175,21 +179,21 @@ function walk(p,dx,dz,monster=false){
 function encounter(dt){
  for(let e of enemies){
   if(e.hp<=0){
-   if((e.dead-=dt)<=0){e.hp=e.maxHP;e.o.visible=true;e.p.copy(e.home)}
+   if((e.dead-=dt)<=0){e.hp=e.maxHP;e.o.visible=true;e.p.copy(e.home);e.rest=.85}
    continue
   }
   let d=dist(pos,e.p);e.rest-=dt;e.hurt=max(0,e.hurt-dt)
-  if(d<11&&dist(e.home,pos)<20){
+  if(e.attack<=0&&d<11&&dist(e.home,pos)<20){
     let a=atan2(pos.x-e.p.x,pos.z-e.p.z);e.o.rotation.y=a
     if(d>e.reach*.78&&e.attack<=0)walk(e.p,sin(a)*dt*e.speed,cos(a)*dt*e.speed,true)
-    if(d<=e.reach&&e.rest<=0){e.attack=e.windup;e.rest=e.windup+1.52}
-  }else if(dist(e.p,e.home)>.4){let a=atan2(e.home.x-e.p.x,e.home.z-e.p.z);walk(e.p,sin(a)*dt*1.6,cos(a)*dt*1.6,true)}
+    if(d<=e.reach&&e.rest<=0&&abs(pos.y-e.p.y)<3.4){
+      e.attack=e.windup;e.rest=e.windup+(e.kind>=14&&e.hp<e.maxHP/2?.88:1.52);e.fx.begin(pos)
+    }
+  }else if(e.attack<=0&&dist(e.p,e.home)>.4){let a=atan2(e.home.x-e.p.x,e.home.z-e.p.z);walk(e.p,sin(a)*dt*1.6,cos(a)*dt*1.6,true)}
   if(e.attack>0){
    let prev=e.attack;e.attack=max(0,e.attack-dt)
-   e.tell.visible=e.attack>.21
-   e.tell.position.copy(e.p);e.tell.position.y+=.09
-   e.tell.scale.setScalar(e.reach+.42);e.tell.material.opacity=.24+.75*(1-e.attack/e.windup)
-   if(prev>.21&&e.attack<=.21&&d<e.reach+.42&&abs(e.p.y-pos.y)<1.2){
+   e.fx.update(walk)
+   if(prev>.21&&e.attack<=.21&&e.fx.hits(pos)){
     let n=38+5*e.level+18*e.type;hp[id]-=n;lastDamage=t;shake=.1;chime(112,.29);float('−'+n,pos)
     if(hp[id]<=0){hp[id]=maximum(id);travel(0);note('已在风铃坡苏醒')}
    }
@@ -315,7 +319,7 @@ function wallet(){document.querySelectorAll('.wallet').forEach(e=>e.innerHTML=ic
 const key=(s)=>'<kbd>'+s+'</kbd>'
 function refresh(){
  document.body.style.setProperty('--accent',tints[id])
- $('nav').innerHTML='<span class="wallet"></span>'+[['journal','任务日志 L'],['heroes','角色 C'],['star','祈星 G'],['bag','背包 B'],['gear','设置与操作 H']].map(([k,l])=>'<button aria-label="'+l+'" data-do="'+k+'">'+icon(k)+'</button>').join('')
+ $('nav').innerHTML='<span class="wallet"></span>'+[['eye','试演与魔物图鉴 V'],['journal','任务日志 L'],['heroes','角色 C'],['star','祈星 G'],['bag','背包 B'],['gear','设置与操作 H']].map(([k,l])=>'<button aria-label="'+l+'" data-do="'+k+'">'+icon(k)+'</button>').join('')
  $('#team').innerHTML=data.team.map((i,n)=>'<button class="member '+(i===id?'current':'')+'" data-do="switch" data-n="'+i+'"><span>'+names[i]+'</span>'+face(i)+key(n+1)+'</button>').join('')
  $('#life')?.remove()
  $('#hud').insertAdjacentHTML('beforeend','<section id="life"><div><b>'+names[id]+'　Lv. '+lv(id)+'</b><small></small></div><span class="hp"><i></i></span></section>')
@@ -338,19 +342,25 @@ function status(){
  drawMap(mini)
 }
 let panel=$('#panel')
-function close(){adv.clear();panel.hidden=true;panel.innerHTML='';state='';$('#hud').style.visibility='';keys={};padX=padY=0}
+const gallery=showcase(renderer,panel,names,species,tints,enemies,spots,lv,rarity)
+function inspect(beast,i){
+ unlockView();adv.clear();keys={};padX=padY=0;state='inspect'
+ $('#hud').style.visibility='hidden';panel.hidden=false;gallery.present(beast,i)
+}
+function close(){if(state==="inspect")gallery.reset();adv.clear();panel.hidden=true;panel.innerHTML='';state='';$('#hud').style.visibility='';keys={};padX=padY=0}
 function action(k,label,n='',cls='',disabled=false){return '<button class="pill '+cls+'" data-do="'+k+'" data-n="'+n+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 function card(i,a='',extra=''){
  return '<button class="card '+rarity(i)+(lv(i)?'':' locked')+(selection===i?' chosen':'')+'" data-do="'+a+'" data-n="'+i+'">'+face(i)+'<b>'+rarity(i)+'</b><span>'+names[i]+' '+extra+'</span></button>'
 }
 let viewPage=null
 function show(k){
+ if(state==='inspect')gallery.reset()
  $('#toast').style.opacity=0;unlockView();adv.clear();state=k;keys={};padX=padY=0;panel.hidden=false;$('#hud').style.visibility='hidden'
  let body='',title={journal:'任务日志',heroes:'旅队图鉴',bag:'旅行背包',star:'星海祈愿',gear:'设置与操作',map:'风铃海岸',results:'星辰回响'}[k]
  let i=selection
  if(k==='journal'){body=adv.log(viewPage??adv.story.s.track);viewPage=null}
  else if(k==='heroes'){
-  body='<div class="split roster"><div class="cards">'+names.map((_,j)=>card(j,'select',lv(j)?'Lv.'+lv(j):'')).join('')+'</div><section class="detail"><aside style="'+pic(i)+'"></aside><h2>'+names[i]+'　<small>'+rarity(i)+(lv(i)?'　Lv.'+lv(i):'　未获得')+'</small></h2><p>生命 '+maximum(i)+'　伤害倍率 '+boost(i).toFixed(2)+'×</p>'+skills[i].map((s,n)=>'<div class="spell">'+key('ERQ'[n])+' <b>'+s.name+'</b>　'+s.cd+' 秒<p>'+s.desc+'</p></div>').join('')+'<p>阅历　'+data.xp+'</p><div class="row">'+(lv(i)?action('equip',id===i?'当前出战':data.team.includes(i)?'切换出战':'替换'+names[id],i,'',id===i)+action('level',lv(i)>=50?'已满级':'升级 · '+cost(i),i,'gold',lv(i)>=50):action('star','前往祈星','','gold'))+'</div></section></div>'
+  body='<div class="split roster"><div class="cards">'+names.map((_,j)=>card(j,'select',lv(j)?'Lv.'+lv(j):'')).join('')+'</div><section class="detail"><aside style="'+pic(i)+'"></aside><h2>'+names[i]+'　<small>'+rarity(i)+(lv(i)?'　Lv.'+lv(i):'　未获得')+'</small></h2><p>生命 '+maximum(i)+'　伤害倍率 '+boost(i).toFixed(2)+'×</p>'+skills[i].map((s,n)=>'<div class="spell">'+key('ERQ'[n])+' <b>'+s.name+'</b>　'+s.cd+' 秒<p>'+s.desc+'</p></div>').join('')+action('preview','◇　模型与技能试演',i)+'<p>阅历　'+data.xp+'</p><div class="row">'+(lv(i)?action('equip',id===i?'当前出战':data.team.includes(i)?'切换出战':'替换'+names[id],i,'',id===i)+action('level',lv(i)>=50?'已满级':'升级 · '+cost(i),i,'gold',lv(i)>=50):action('star','前往祈星','','gold'))+'</div></section></div>'
  }else if(k==='star'){
   body='<div class="banner"><div class="portrait" style="'+pic(14)+'"></div><article><small>常驻星池　✦　16 位旅人</small><h1>群星赴约</h1><p>星光越过云海，远行者应召而来。</p><h3>再祈愿 '+(20-data.pity)+' 次必得 SSR</h3><p>SSR 5%　SR 25%　S 70%<br>SSR 仅可通过祈星获得。每次获得 SSR 后重新计数。<br>重复角色转为 100 / 200 / 400 阅历。</p><div class="row">'+action('pull','祈愿一次　✦ 160',1)+action('pull','祈愿十次　✦ 1600',10,'gold')+'</div></article></div>'
  }else if(k==='bag'){
@@ -358,7 +368,7 @@ function show(k){
  }else if(k==='map'){
    body='<div class="split atlas"><canvas width="650" height="650" id="chart"></canvas><div><h2>地标传送</h2><p>选择目的地即可传送。金色星标指向任务目标。</p>'+spots.map(([name,x,z],n)=>action('travel',(data.visits.includes(n)?'✦　':'◇　')+name+'　'+round(hypot(mapPos().x-x,mapPos().z-z))+' m',n)).join('')+'<div class="destinations">'+['风笛旅店','潮汐藏书馆','青瓷工坊'].map((v,j)=>action('doorway',v,j)).join('')+'</div><p>◆ 宝箱　<span style="color:#ff8173">●</span> 首领　<span style="color:#5be9ff">●</span> 地标</p></div></div>'
  }else if(k==='gear'){
-   body='<div class="split help"><div><h2>操作指南</h2>'+[['W A S D','移动'],['Shift / 空格','疾跑 / 跳跃'],['移动鼠标 / 滚轮','转动镜头 / 缩放，触屏拖动'],['单击场景 / Esc','锁定视角跟随 / 释放鼠标'],['左键 / J','普通攻击，长按 J 连击'],['E / R / Q','两种战技 / 奥义'],['1 – 4 / F','切换角色 / 交谈、进门、调查或开箱'],['L','任务日志与追踪'],['M / C / G / B','地图 / 角色 / 祈星 / 背包'],['Esc / H','关闭 / 设置']].map(([a,b])=>'<p>'+key(a)+'　'+b+'</p>').join('')+'</div><div><h2>游戏设置</h2>'+action('sound','音效　'+(data.sound?'开启':'关闭'))+action('cinema','奥义动画　'+(data.cinema?'开启':'关闭'))+(cpu?'':action('quality','画质　'+(data.quality?'精细':'流畅')))+action('home','返回风铃坡')+'<p>当前进度自动保存在此浏览器。</p><p class="tech">'+(cpu?'软件渲染 · 兼容模式':'WebGL 2')+'　'+fps+' FPS<br>画面三角形　'+renderer.info.render.triangles.toLocaleString()+'</p></div></div>'
+   body='<div class="split help"><div><h2>操作指南</h2>'+[['W A S D','移动'],['Shift / 空格','疾跑 / 跳跃'],['移动鼠标 / 滚轮','转动镜头 / 缩放，触屏拖动'],['单击场景 / Esc','锁定视角跟随 / 释放鼠标'],['左键 / J','普通攻击，长按 J 连击'],['E / R / Q','两种战技 / 奥义'],['1 – 4 / F','切换角色 / 交谈、进门、调查或开箱'],['L','任务日志与追踪'],['V','魔物图鉴与旅人试演'],['M / C / G / B','地图 / 角色 / 祈星 / 背包'],['Esc / H','关闭 / 设置']].map(([a,b])=>'<p>'+key(a)+'　'+b+'</p>').join('')+'</div><div><h2>游戏设置</h2>'+action('sound','音效　'+(data.sound?'开启':'关闭'))+action('cinema','奥义动画　'+(data.cinema?'开启':'关闭'))+(cpu?'':action('quality','画质　'+(data.quality?'精细':'流畅')))+action('home','返回风铃坡')+'<p>当前进度自动保存在此浏览器。</p><p class="tech">'+(cpu?'软件渲染 · 兼容模式':'WebGL 2')+'　'+fps+' FPS<br>画面三角形　'+renderer.info.render.triangles.toLocaleString()+'</p></div></div>'
  }else if(k==='results'){
    body='<div class="result '+(drawn.length===1?'single':'')+'">'+drawn.map(([j,fresh],n)=>'<div style="animation-delay:'+n*.06+'s">'+card(j,'select')+'<p>'+(fresh?'新伙伴':'阅历 +'+(j<6?100:j<12?200:400))+'</p></div>').join('')+'</div><div class="row">'+action('star','返回星池')+action('heroes','查看旅队','','gold')+'</div>'
  }
@@ -386,6 +396,8 @@ function act(k,n){
  if(k==='jump')return jump()
  chime(594,.09)
  switch(k){
+  case 'eye':return inspect(true,0)
+  case 'preview':return inspect(false,n)
   case 'close':return close()
   case 'journal':return show('journal')
   case 'page':viewPage=n;return show('journal')
@@ -424,6 +436,8 @@ onkeydown=e=>{
  if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
  if(e.repeat)return
  if(state==='speech'&&['KeyF','Enter','Space'].includes(k)){e.preventDefault();$('#speech button')?.click();return}
+ if(k==='KeyV')return state==='inspect'?close():inspect(true,0)
+ if(state==='inspect'&&k!=='Escape')return gallery.key(k)
  let m={KeyL:'journal',KeyC:'heroes',KeyG:'star',KeyB:'bag',KeyH:'gear',KeyM:'map'}[k]
  if(k==='Escape'&&!state){freeCursor=true;unlockView();return}
  if(k==='Escape'||m===state)return close()
@@ -501,6 +515,7 @@ function tick(ms){
    for(let i=0;i<sub;i++)step(dt/sub)
    render();status();frames++
    if(ms-since>=1000){fps=round(frames*1000/(ms-since));since=ms;frames=0}
+ }else if(state==='inspect'&&!document.hidden){gallery.draw(dt)
  }else if(state==='speech'&&!document.hidden){
    animTime+=dt;adv.animate(animTime,dt);render();since=ms;frames=0
  }else {since=ms;frames=0}

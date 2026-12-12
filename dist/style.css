@@ -127,3 +127,18 @@ p{line-height:1.8;margin:10px 0;color:#dbe8f8}header h2{flex:1}#exit{width:36px;
 .atlas .destinations button{border-radius:7px;background:#edd19919;color:#ffdfa1;flex:1;min-width:82px;margin:0;padding:11px 5px;font-size:14px}
 #quest{max-width:380px}
 @media(max-width:650px){#quest{max-width:290px}.atlas .destinations button{min-width:70px}}
+#panel.museum{display:block;backdrop-filter:none;background:linear-gradient(90deg,#0a142d4d,transparent 35%,transparent 54%,#0a142dae);overflow:hidden}
+.museum .lens{position:absolute;inset:0;touch-action:none;cursor:grab}
+.museum .lens:active{cursor:grabbing}
+.guideHead,.picker,.turnHint,.dossier{position:absolute}
+.guideHead,.picker{left:4%;right:4%;display:flex;gap:10px;align-items:center}
+.guideHead{top:4%}.guideHead button,.picker button{padding:10px 16px;border:1px solid #acdcff36;background:#10243ebf;border-radius:20px;white-space:nowrap}
+.guideHead button:last-child{font-size:26px;margin-left:auto;line-height:22px;padding:8px 13px}
+.museum .picked{background:#fbe9be;color:#1b3045}
+.picker{bottom:4%;overflow-x:auto;touch-action:pan-x;padding:5px 0;scrollbar-width:thin;scrollbar-color:#d2b686 transparent}
+.dossier{right:4%;width:clamp(250px,28%,440px);top:49%;transform:translateY(-50%);max-height:68%;overflow:auto;padding:23px;background:linear-gradient(110deg,#12213aed,#1a344bca);border:1px solid #f1dcb541;border-radius:14px;scrollbar-width:thin}
+.dossier h2{font:700 34px serif;letter-spacing:4px;margin:10px 0}
+.dossier small,.dossier strong{color:#f3d792}.dossier p,.dossier span{color:#d0e3f0;font-size:14px;line-height:1.65}.dossier button{text-align:left;padding:13px 0;border-top:1px solid #ffffff30;width:100%}.dossier span{display:block;margin-top:6px}
+.turnHint{bottom:16%;left:37%;transform:translateX(-50%);color:#d0e3f0;font-size:13px;pointer-events:none;text-shadow:0 2px 4px #07172f}
+@media(max-aspect-ratio: 88/100){.dossier{top:auto;transform:none;bottom:12%;width:92%;max-height:25%;padding:10px 16px}.dossier h2{font-size:21px;display:inline-block;margin:0 12px}.dossier p{margin:4px 0}.dossier button{padding:7px 0}.turnHint{display:none}.picker{bottom:2%}}
+@media(max-height:550px){.guideHead{top:2%}.guideHead button,.picker button{font-size:12px;padding:6px 11px}.picker{bottom:1%}.dossier{padding:10px;top:50%;bottom:auto;transform:translateY(-50%);max-height:68%}.dossier h2{font-size:21px;margin:6px 0}.dossier span,.dossier p{font-size:12px}.turnHint{display:none}}

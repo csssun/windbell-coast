@@ -95,8 +95,230 @@ function emblem(id){
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
- emblems.set(id,geo);return geo
+ geo.userData.emblemId=id;emblems.set(id,geo);return geo
 }
+// Spell ribbons are continuous surfaces in the caster's local 3D basis.
+// Each row specifies strand count, fraction of a trajectory visible at once,
+// strand half-width (metres), and lifetime. Rows follow the party order.
+// A split crown keeps the near side legible: alternate facets, luminous tips
+// and an inset seam distinguish jade vines, ice needles and sedimentary rock.
+const spikes=new Map()
+function crystal(id){
+ if(spikes.has(id))return spikes.get(id)
+ const geo=new T.BufferGeometry(),xyz=[],rgb=[],facets=id===5?5:7
+ const layers=id===5?[[.44,-1],[.92,-.51],[.61,.2],[.35,.61],[.001,1]]:
+  id===3?[[.41,-1],[.88,-.67],[.72,.46],[.81,.49],[.67,.52],[.001,1]]:
+  [[1,-1],[.85,-.33],[.81,-.29],[.94,-.24],[.82,.48],[.75,.54],[.86,.57],[.73,.85],[.001,1]]
+ for(let i=0;i<facets;i++){
+  const hue=new T.Color(colors[id]),rim=new T.Color(accents[id])
+  const l=.14+.86*(.5+.5*Math.cos(tau*i/facets+1.3))
+  for(let j=1;j<layers.length;j++){
+   for(const [s,n] of [[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]]){
+    const step=j-1+n,[r,y]=layers[step],t=(i+s)*tau/facets+(id===5?y*.78:0)
+    const offset=id===5?.55*y*y*(1+y):0
+    xyz.push(r*Math.cos(t)+offset,y,r*Math.sin(t))
+    const bright=(id===3&&step===3)||(id===13&&(step===2||step===5))
+    const col=hue.clone().multiplyScalar(l*(.76+.34*y)).lerp(rim,bright?.89:step===layers.length-1?.92:l*l*(1+y)*.23)
+    rgb.push(...col.toArray())
+   }
+  }
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ spikes.set(id,geo);return geo
+}
+
+const scores=[
+ [[4,.39,.095,.78],[4,.58,.115,1.6],[6,.64,.12,2.14]],
+ [[5,.51,.066,.97],[5,.54,.085,1.09],[12,.51,.108,1.92]],
+ [[3,.48,.077,1.32],[5,.79,.069,1.32],[6,.91,.1,2.01]],
+ [[6,.52,.058,1.06],[8,.79,.068,1.33],[18,.96,.072,2.16]],
+ [[8,.62,.049,1.02],[4,.69,.078,1.13],[16,.92,.095,1.96]],
+ [[2,.5,.088,1.02],[7,.76,.055,1.29],[10,.95,.096,2.21]],
+ [[3,.63,.071,1.26],[5,.94,.052,1.56],[10,.79,.089,2.37]],
+ [[3,.83,.085,.93],[5,.54,.06,1.27],[7,.61,.109,2.07]],
+ [[4,.43,.076,.98],[6,.68,.053,1.43],[8,.73,.09,2.02]],
+ [[6,.56,.067,1.11],[6,.58,.076,1.03],[21,.62,.061,2.21]],
+ [[6,.6,.072,1.11],[4,.49,.074,1.58],[10,.84,.099,2.28]],
+ [[4,.54,.067,.82],[6,.86,.059,1.27],[12,.99,.083,2.29]],
+ [[3,.55,.056,.83],[5,.75,.07,1.1],[10,.79,.084,2.08]],
+ [[5,.49,.073,1.34],[6,.81,.07,1.49],[12,.94,.089,2.04]],
+ [[4,.52,.078,1.08],[5,.36,.073,1.43],[14,.86,.072,2.15]],
+ [[4,.62,.079,1.1],[5,.54,.076,1.67],[7,.75,.121,2.31]]
+];
+function currents(fx,id,slot,base,front){
+ const {sin,cos,PI,abs,min,max,sqrt}=Math,code=id*3+slot
+ const [n,trail,width,life]=scores[id][slot]
+ const segments=slot===2?48:32, stride=segments+1, count=stride*n
+ const c=new T.Color(colors[id]),a=new T.Color(accents[id]),ivory=new T.Color(white)
+ const yaw=Math.atan2(-front.x,-front.z)
+ const path=new Float32Array(count*3)
+ // The centreline runs from tail to head. p is the emission time of
+ // each cross-section, t animates shapes even when all tips have arrived.
+ function curve(ix,j,p,t){
+  const side=j%2?1:-1,q=j/n,b=2*q-1+1/n,k=q*tau,h=sin(PI*p),s=ease(p),u=t*tau
+  let x=0,y=0,z=0
+  function spiral(r,angle,up,depth){
+   x=r*cos(angle); z=depth+r*sin(angle); y=up
+  }
+  function wheel(r,angle,up,depth){
+   x=r*cos(angle); y=up+r*sin(angle); z=depth
+  }
+  switch(code){
+   // Twin banked airfoil strokes, funnel, two braids rolling into a cyclone.
+   case 0:x=side*(.15+h*(2.9-q)); y=1+h*b*1.47; z=11*p; break
+   case 1:spiral(.5+p*3.8,k-11*p+u,.45+4*p,3);break
+   case 2:spiral(1.3+2.6*p,k+13*p+u*side,.23+5.1*p,4);x+=side*3.25*(1-s);break
+   case 3:x=1.19*sin(16*p+k)*h; y=.36+abs(sin(PI*5*p))*(.67+q*1.6);z=10*p;break
+   case 4:spiral(3.44*(1-p)+.4,k+6*p,10.5*(1-p*p)+.2,6); break
+   case 5:if(j<6){spiral(.36+1.88*(1-p),k+5*p,.22+9*(1-p*p),2+3*(j>>1));x+=side*(1-p)*2}
+    else spiral(.2+6*p,k*2+1.3*h,.2+4.75*h*(1-p),3);break
+   case 6:spiral(3.4-1.55*p,k+7*p,5.9*(1-p)+.38,3);break
+   case 7:spiral(2.86+.49*cos(5*tau*p),k+p*tau,.38+h+.16*sin(u+k),0);break
+   case 8:{
+    // Two counterposed triangular constellations, with strings of light.
+    const d=k+u*.21, e=d+tau/3,r=4*(1-.16*sin(u))
+    x=r*(cos(d)*(1-p)+cos(e)*p);y=3.68+.75*r*(sin(d)*(1-p)+sin(e)*p);z=5+h*1.3*side;break
+   }
+   case 9:x=side*(.11+p*1.33);y=.2+s*2.7;z=1+1.52*j+h*.47;break
+   case 10:spiral(5*p,k+.4*h*side,.35+h*1.48+1.3*p**6,0);break
+   case 11:{
+    const d=tau*(j%6)/6+u*.04,w=j<6?0:j<12?1:-1
+    const r=w?2.1+1.47*p:4.2*p
+    x=r*cos(d)-w*sin(d)*p;y=3.87+.78*(r*sin(d)+w*cos(d)*p);z=4+side*.54*h;break
+   }
+   case 12:wheel(2.22*p,k+2.1*p,2.31,3);break
+   case 13:spiral(2.31*(1-p),k+8*p,8*(1-p)+.36,j<2?3:8);break
+   case 14:wheel(2.77+2.43*h,k+.34*p+.22*u,4.84-2.31*t,6+side*h*.86);break
+   case 15:x=side*(1.5+1.13*sin(17*p));y=.24+.65*abs(sin(17*p));z=1+9*p;break
+   case 16:spiral(2.67+1.17*sin(tau*p),k+p*1.69,.31+3.35*p,0);break
+   case 17:spiral(.3+p**2*5.47,k+1.59*p+.13*u,.2+6*s-2.32*p**6,4);break
+   case 18:x=3.71*sin(k+tau*p);y=1.56+.85*cos(k+2*tau*p);z=3.75-3.65*cos(k+tau*p);break
+   case 19:spiral(3.73*h,k+.91*(p-.5),.3+.8*h+.15*cos(u),0);break
+   case 20:wheel((j<5?4.39:2.73)*h,k*2+.17*u+side*(p-.5)*1.22,3.58,5+h*side*1.21);break
+   case 21:wheel(3.35+q*.49,PI*p,0,1+8*t+.53*h);y*=.64;break
+   case 22:wheel(3.6*(1-p),k+6*p,2.81,3+1.81*h);break
+   case 23:wheel(4.44-.55*h,k+2.26*p+.55*u,3.8,6-3*h);break
+   case 24:x=side*(3.71-7.42*p);y=.48+(.66+2*q)*h;z=10*p;break
+   case 25:spiral(3.46*(1-p),k+3*p,.35+2.59*h,3);break
+   case 26:spiral(7.5*(1-p),k+3.6*p,.56+3.72*h*(1-.37*p),3); break
+   case 27:x=side*1.55*h;y=.47+3.41*h;z=2+3*(j>>1)+.36*p;break
+   case 28:spiral(5.13*s,k,.43+1.98*h,0);break
+   case 29:{
+    const tier=Math.floor(j/7),ang=tau*j/7+u*.055
+    wheel((1.89+.44*tier)*s,ang,4+.52*tier-2*p**3,4+1.52*tier+.65*h*side);x+=(tier-1)*3.13;break
+   }
+   case 30:x=4.01*b;y=.31+h*(2.31-b*b);z=10*p+.85*sin(k+u);break
+   case 31:x=(1+.94*q)*side*sin(8*p);y=.54+1.55*h;z=10*(1-p);break
+   case 32:{
+    const d=p*4.52,r=(1.97-.94*p)*(1-.33*b*b)
+    x=6*b+.63*h*sin(u);y=.3+r*(1-cos(d));z=8*t+.91+r*sin(d)+b*b;break
+   }
+   case 33:spiral(1.38*(1-p),k+3*p,.2+8.4*(1-p),6);break
+   case 34:spiral(1.98+.4*h,k+.63*p,.16+5.32*p,0);break
+   case 35:{
+    // Three ogee arches, each with inner tracery.
+    const tier=Math.floor(j/4),r=j%4>1?1.84:1.45
+    x=(tier-1)*3.13+side*r*(1-p**5);y=.18+(.77+r*2.28)*p;z=4.91-tier*.51+side*.33*h;break
+   }
+   case 36:x=.81*sin(38*p+k)*cos(23*p);y=1.34+.73*sin(42*p+k);z=10*p;break
+   case 37:spiral(3.65+.57*sin(32*p),k+.31*cos(25*p),.3+5.3*(1-p),0);break
+   case 38:spiral((6-5.6*p)+.72*sin(k+51*p),k+2.3*p+.18*cos(43*p+k),6.7*(1-p)+.31,4);break
+   case 39:x=3.25*b;y=.26+1.36*abs(sin(3*PI*p));z=1+9*p;break
+   case 40:spiral(6*p,k+.13*sin(17*p),.41+.66*abs(sin(14*p)),0);break
+   case 41:spiral(4.36+1.42*h,k+side*PI*p/6,.32+(j%3?3.51:5.2)*(1-abs(2*p-1)),3);break
+   case 42:x=side*(2.35-4.71*p);y=1.4+b*1.16+1.34*h;z=9*p;break
+   case 43:spiral(4.8*(1-p),k+9*p,.43+3*p,0);break
+   case 44:{
+    let feather=(j>>1)/6
+    x=side*(.26+p*(3.16+feather*2.91));y=1.54+1.46*sin(t*PI)+p*(1.24*sin(11*t)+2.54*feather-1.62)+.82*h
+    z=9*t+1.3-2.41*p*(1-feather);break
+   }
+   case 45:x=side*(3-6*p);y=.39+3.6*p;z=2+q*6;break
+   case 46:spiral(4.62*(1-p),k-9*p,.54+2.1*h,3);break
+   case 47:{
+    const v=k+tau*1.21*p-u*.53,r=(5.6-2.9*p)*(1-.6*t**4)
+    x=1.24*r*cos(v);y=2.68+r*sin(v)*.48+.28*x;z=5+side*r*sin(v);break
+   }
+  }
+  path[ix]=x;path[ix+1]=y;path[ix+2]=-z
+ }
+ const normal=new Float32Array(path.length)
+ function trace(t){
+  for(let j=0;j<n;j++){
+   const lead=(t-.1*(j/n))/.9*(1+trail)
+   for(let i=0;i<=segments;i++){
+    const p=clamp(lead-trail*(1-i/segments))
+    curve(3*(j*stride+i),j,p,t)
+   }
+   for(let i=0;i<=segments;i++){
+    const r=3*(j*stride+i),l=i?r-3:r,h=i===segments?r:r+3
+    // Project the tangent against the view axis; keep a second normal
+    // component so that frontal and oblique casts both retain volume.
+    let x=path[h]-path[l],y=path[h+1]-path[l+1],z=path[h+2]-path[l+2]
+    let nx=y+.25*z,ny=-x,nz=-.25*x
+    if(nx*nx+ny*ny<1e-10){nx=z;ny=-y;nz=-x}
+    const pulse=1+.19*sin(19*i/segments-21*t+j)
+    const w=width*pulse*sin(PI*i/segments)**.54/sqrt(nx*nx+ny*ny+nz*nz+1e-10)
+    normal[r]=nx*w; normal[r+1]=ny*w; normal[r+2]=nz*w
+   }
+  }
+ }
+ // Separate the colored core from the feathered additive halo. The latter
+ // fades to black for compatibility with the CPU additive compositor.
+ for(const halo of [true,false]){
+  const geo=new T.BufferGeometry(),index=[],col=[],v=new Float32Array(count*9)
+  for(let j=0;j<n;j++){
+   for(let i=0;i<=segments;i++){
+    const f=i/segments,m=(j*stride+i)*3,ink=c.clone().lerp(a,f*f*.42)
+    for(let k=0;k<3;k++){
+     const tint=halo?ink.clone().multiplyScalar(k===1?.68:0):k===1?a.clone().lerp(ivory,f):ink
+     col.push(tint.r,tint.g,tint.b)
+     if(i&&k!==2)index.push(m+k-3,m+k-2,m+k,m+k,m+k-2,m+k+1)
+    }
+   }
+  }
+  const xyz=new T.BufferAttribute(v,3).setUsage(T.DynamicDrawUsage)
+  geo.setIndex(index);geo.setAttribute('position',xyz);geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
+  geo.userData.castLocal=true
+  fx(geo,0xffffff,0,life,(m,t)=>{
+   // Live entries advance newest first: update the core and halo together.
+   if(!halo)trace(t)
+   m.position.copy(base);m.rotation.y=yaw
+   const w=halo?3.71:1
+   for(let i=0;i<path.length;i+=3){
+    for(let k=0;k<3;k++){
+     const r=i*3+k
+     v[r]=path[i+k]-w*normal[i+k]
+     v[r+3]=path[i+k]
+     v[r+6]=path[i+k]+w*normal[i+k]
+    }
+   }
+   xyz.needsUpdate=true
+   return min(1,t*11,(1-t)*7)*(halo?.39:.93)
+  },0,halo)
+ }
+ // Drifting fragments are emitted behind the moving leading edge; only
+ // one instanced draw per cast. No frame-rate-dependent particle history.
+ const sparks=slot===2?72:slot===1?32:20
+ fx(shard,white,0,life,(m,t)=>{
+  m.position.copy(base);m.rotation.y=yaw
+  for(let i=0;i<sparks;i++){
+   const phase=(t*3+i*.618034)%1,j=i%n,theta=i*2.39996
+   const p=clamp((t-.1*(j/n))/.9*(1+trail)-phase*trail*.76)
+   const k=(j*stride+Math.round(segments*(1-phase*.76)))*3
+   const size=width*(.62+.5*cos(4*theta))*sin(PI*phase)*min(1,p*10,(1-p)*10)
+   const drift=(.04+phase*.7)*sin(11*theta)
+   dummy.position.set(path[k]+drift*cos(theta),path[k+1]+phase*(.5+.6*sin(theta)),path[k+2]+drift*sin(theta))
+   dummy.scale.set(.39*size,1.76*size,.39*size)
+   dummy.rotation.set(t*5,theta,theta+t*6);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)
+   if(!m.userData.tint)m.setColorAt(i,i%3?a:c)
+  }
+  if(!m.userData.tint){m.instanceColor.needsUpdate=true;m.userData.tint=true}
+  return .94
+ },sparks)
+}
+
 export function magic(scene,height,deal,restore){
  const live=[];
  const light=new T.PointLight(white,0,12,2); scene.add(light);
@@ -117,7 +339,7 @@ export function magic(scene,height,deal,restore){
   m.visible=false;m.frustumCulled=false;m.renderOrder=add?12:11;scene.add(m);
   live.push({t:-delay,life,run(p){
     m.visible=true;mat.opacity=clamp(fn(m,p)??1);if(count)m.instanceMatrix.needsUpdate=true;
-  },free(){scene.remove(m);mat.dispose();if(count)m.dispose()}});
+  },free(){scene.remove(m);mat.dispose();if(geo.userData.castLocal)geo.dispose();if(count)m.dispose()}});
  }
  function cast(id,slot,origin,dir){
   const hit=(x,z,r,power)=>deal(x,z,r,power,id),heal=n=>restore(n,id)
@@ -152,10 +374,10 @@ export function magic(scene,height,deal,restore){
   function blast(v,r,power,d=0){
    after(d,()=>{flare(v,r*17);if(power)hit(v.x,v.z,r,power)});
    for(let j=0;j<2;j++)fx(ring,j?white:C,d+j*.045,.54,(m,p)=>{
-     m.position.copy(v);m.position.y+=.15+p*.28;m.scale.setScalar(r*ease(p)*(j?.93:1));return 1-p*p;
+     m.position.copy(v);m.position.y+=.15+p*.28;m.scale.setScalar(r*ease(p)*(j?.93:1));return (ult?.68:.86)*(1-p*p);
    },0,!!j);
    fx(ball,C,d,.36,(m,p)=>{
-    m.position.copy(v);m.scale.set(r,r*.53,r).multiplyScalar(.2+ease(p)*.73);return .58*(1-p)**2;
+    m.position.copy(v);m.scale.set(r,r*.53,r).multiplyScalar(.2+ease(p)*.73);return (ult?.27:.4)*(1-p)**2;
    });
    spray(v,r*.95,d,r>7?100:28,[5,6,8].includes(id)?'petal':'spark')
   }
@@ -164,7 +386,7 @@ export function magic(scene,height,deal,restore){
     m.position.copy(v);m.position.y+=vertical?1.4:.32+p*.32;
     m.rotation.set(0,vertical?Math.atan2(front.x,front.z):p*1.8,0);
     if(vertical){m.rotateX(Math.PI/2);m.rotateY(p*3)}
-    m.scale.setScalar(r*ease(clamp(5*p)));return Math.min(.95,4*(1-p))
+    m.scale.setScalar(r*ease(clamp(5*p)));return Math.min(ult?.54:.82,4*(1-p))
    })
   }
   function slash(x1,x2,r,d,power,bank=0,life=.46){
@@ -193,7 +415,7 @@ export function magic(scene,height,deal,restore){
     m.position.copy(v);m.position.y+=.5+r*.5+fall*(1-p*p);
     let s=r*ease(clamp(p*4))*(1-.6*p**6);
     m.scale.setScalar(s*[1,.82,1.53][j]);m.rotation.set(.6,p*6,.48,'YXZ');
-    return j===0?.56:.96
+    return j===0?.46:j===1?.74:.88
    },0,j===1&&![7,15].includes(id));
   }
   function column(v,r,d,power){
@@ -204,15 +426,15 @@ export function magic(scene,height,deal,restore){
    blast(v,r,power,d+.21)
   }
   function crown(v,r,d,power,n=12){
-   fx(id===13?basalt:shard,C,d,1.12,(m,p)=>{
+   fx([3,5,13].includes(id)?crystal(id):shard,[3,5,13].includes(id)?0xffffff:C,d,1.12,(m,p)=>{
     m.position.copy(v);
     for(let j=0;j<n;j++){
-     let t=tau*j/n,h=(.25+.19*Math.cos(5*t))*r+.5;
+     let t=tau*j/n,h=(.214+.124*Math.cos(5*t))*r+.41;
      dummy.position.set(r*.66*Math.cos(t),h*(ease(clamp(p*5))-p**4)*.63,r*.66*Math.sin(t));
-     dummy.rotation.set(0,-t,-.43,'YXZ');dummy.scale.set(.115*r,h,.115*r).multiplyScalar(ease(clamp(p*5)));
+     dummy.rotation.set(0,-t,-.43,'YXZ');dummy.scale.set(.093*r,h,.093*r).multiplyScalar(ease(clamp(p*5)));
      dummy.updateMatrix();m.setMatrixAt(j,dummy.matrix);
     }
-    return 1-p**3
+    return .91*(1-p**3)
    },n);
    blast(v,r,power,d+.12)
   }
@@ -314,6 +536,7 @@ export function magic(scene,height,deal,restore){
     return clamp((1-t)*8)
    },n)
   }
+  currents(fx,id,slot,o,front);
   choreography();
   glyph(o,ult?4.7:1.05,0,ult?2.15:.52,!ult);
   if(ult)glyph(a,8,.21,1.84);

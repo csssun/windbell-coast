@@ -31,9 +31,39 @@ export async function world(scene,cpu){
  seed=7433
  const file=await new GLTFLoader().loadAsync(cpu?'town-lite.glb':'town.glb')
  finish(file.scene,cpu)
+ // Reuse the structure, indices, normals and surface coordinates while
+ // assigning a local paint palette to each district's clay and shutters.
+ const painted=new Map()
+ function tintHouse(original,style){
+  if(!style)return original
+  if(painted.has(style))return painted.get(style)
+  const g=new T.BufferGeometry()
+  for(const [name,a] of Object.entries(original.attributes))g.setAttribute(name,name==='color'?a.clone():a)
+  g.setIndex(original.index)
+  const {color:c,position:p}=g.attributes
+  const [red,green,blue]=style===1?[.31,.55,.63]:[.14,.54,.52]
+  for(let i=0;i<c.count;i++){
+   const r=c.getX(i),v=c.getY(i),b=c.getZ(i),y=p.getY(i)
+   const roof=y>5.29&&r>.34&&v<r*.255&&b<r*.15
+   const stripe=y>2.13&&y<2.98&&p.getZ(i)>3.29&&r>.26&&v<r*.21&&b<r*.155
+   if(roof||stripe){
+    c.setXYZ(i,r*red**2,r*green**2,r*blue**2)
+   }else if(y>3.18&&y<5.57&&b>.207&&v>.155&&r<.048){
+    c.setXYZ(i,b*1.13,b*.38,b*.107)
+   }
+  }
+  painted.set(style,g)
+  return g
+ }
  const obstacles=[],mills=[],trees=[],rocks=[],grass=[],huts=[]
  const add=(name,x,z,angle=0,s=1)=>{
   let o=file.scene.getObjectByName(name).clone()
+  if(name==='House'){
+   const sign=x===-4&&z===-29?'InnSign':x===-14&&z===-9?'WorkshopSign':x===1&&z===-10?'ArchiveSign':null
+   const style=(sign==='WorkshopSign'||z===-31)?2:(sign==='ArchiveSign'||z===-23||z===60)?1:0
+   o.geometry=tintHouse(o.geometry,style)
+   if(sign)o.add(file.scene.getObjectByName(sign).clone())
+  }
   o.position.set(x,ground(x,z)-.04,z);o.scale.setScalar(s);o.rotation.y=angle;o.userData.cpuShadow=true;scene.add(o)
   o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.material.roughness=.83;m.material.metalness=0}})
   if(name==='Windmill')mills.push(o.getObjectByName('Blades'))

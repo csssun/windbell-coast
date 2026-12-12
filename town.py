@@ -85,7 +85,151 @@ def done(name,parent=None,loc=(0,0,0)):
  print(name,len(mesh.loop_triangles),'triangles',flush=True)
  verts.clear();faces.clear();colors.clear()
  return obj
+# Glass behind a sash. Recessed drapery hung from an internal curtain rod.
+# Inset the folds between the glass bed and the leaded rails.
+def casement(x,y,z,flowers,shutter):
+ def pane(u,v,a=.191): return V((x+u,y+a,z+v))
+ for r in [-1,1]:
+  for j in [-1,0,1]:
+   low,hi=[(-.703,-.229),(-.209,.209),(.229,.703)][j+1]
+   a,b=r*.014,r*.489
+   polygon(['174666','266487','427d9c'][j+1],[pane(a,low),pane(b,low),pane(b,hi),pane(a,hi)],Y)
+ # Deep stone or bronze moulding and a drip groove below the sill.
+ box('d89a61',x,y+.229,z+.822,1.32,.231,.056)
+ box('f0c692',x,y+.217,z-.839,1.33,.251,.056)
+ if not lite:
+  for r in [-1,1]:
+   # Each fold is a pair of inclined panels pinched at the tie.
+   for i in range(6):
+    def edge(j,h):
+     w=(.35,.14,.234)[h]
+     return pane(r*(.49-j*w/6),(.701,-.115,-.688)[h],.198+.009*(j%2))
+    for h in (0,1):
+     polygon(['ffe4ad','efb682','ffda9d','d79b72'][i%4] if not shutter else ['d5f0df','93ccc4','cde9db','76b6b3'][i%4],
+             [edge(i,h),edge(i+1,h),edge(i+1,h+1),edge(i,h+1)],Y)
+   box('e19b48',x+r*.422,y+.212,z-.105,.148,.021,.059)
+   beam('dfaa75',pane(.49*r,-.721,.245),pane(.49*r,.722,.245),.022)
+   if shutter:
+    for b in [-1,1]:
+     box('3a3535',x+r*.856,y+.207,z+.501*b,.385,.029,.047)
+     for u in [-1,1]:
+      tube('ffc45f',pane(r*.856+u*.154,b*.501,.225),pane(r*.856+u*.154,b*.501,.242),.019,n=5)
+   if not flowers:
+    box('ac6640',x+.426*r,y+.186,z-.916,.105,.207,.153)
+ # Sunburst fanlight, above ground-floor windows.
+ if z<2:
+  def point(a,r,depth=.148):return pane(sin(a)*r,.855+.285*cos(a)*r/.568,depth)
+  n=6 if lite else 10
+  for i in range(n):
+   a,b=pi*(i/n-.5),pi*((i+1)/n-.5)
+   polygon(['55b4c6','287d91','acd7cd','efb768'][i%4],[point(a,0),point(a,.568),point(b,.568)],Y)
+   polygon('8f5138',[point(a,.568,.187),point(b,.568,.187),point(b,.661,.187),point(a,.661,.187)],Y)
+   if not lite:
+    beam('c38b52',point(a,.024,.171),point(a,.568,.171),.021)
+    beam('e9b16e',point(a,.661,.191),point(b,.661,.191),.029)
+  box(wood,x,y+.173,z+.847,1.349,.169,.058)
+
+def awning(y):
+ # Catenary canopy. The hems have a brass piping and double sided backing.
+ n=9
+ for j in range(n):
+  x=(j-4)*.235
+  c=red if j%2==0 else pale
+  def fabric(u,t):
+   return V((x+.235*u,y+.96*t,2.918-.462*t-.1*sin(pi*t)+.021*cos(pi*u)))
+  count=2 if lite else 6
+  for i in range(count):
+   u=i/count;v=(i+1)/count
+   path=[fabric(-.5,u),fabric(.5,u),fabric(.5,v),fabric(-.5,v)]
+   polygon(c,path,Y+Z);polygon(tint(c,.65),[v-Z*.018 for v in path],-Y-Z)
+  def trim(u,low):return V((x+.235*u,y+.964,2.458-(.094+.098*cos(u*pi) if low else 0)+.021*cos(u*pi)))
+  for i in range(count):
+   a,b=i/count-.5,(i+1)/count-.5
+   a1,b1=trim(a,1),trim(b,1)
+   pts=[trim(a,0),trim(b,0),b1,a1]
+   polygon(c,pts,Y);polygon(tint(c,.7),[v-Y*.012 for v in pts],-Y)
+   polygon('ffc460',[a1,b1,b1-Z*.021,a1-Z*.021],Y)
+  if not lite:drum('e3a133',2.192,.068,.025,.013,5,x,y+.961)
+ tube(dark,(-1.113,y+.917,2.436),(1.113,y+.917,2.436),.037,n=8)
+
+def pan(s,p,c):
+ # Convex clay half-round covers seated on concave pans, with exposed lower lips.
+ # Strip construction omits all hidden backs against the roof deck.
+ v=V((.28*s,0,-.23));normal=V((s,0,1)).normalized()
+ grid=[(0,.048),(.025,.039),(.045,.018),(.054,0),(.134,-.01),(.211,0),(.22,.018),(.24,.039),(.265,.048)]
+ tone=[1,.91,.78,.87,1,1.064,1.095,1.13]
+ def point(j,edge):
+  u,h=grid[j]
+  return p+u*Y+v*edge+normal*(h*(1+.17*edge))
+ for j,t in enumerate(tone):
+  a,b=point(j,1),point(j+1,1)
+  polygon(tint(c,t),[point(j,0),point(j+1,0),b,a],normal)
+  polygon(tint(c,.53),[a,b,b-normal*.043,a-normal*.043],v)
+def dormer(x,y):
+ # Small copper dormers flashing into each roof slope, built back to the deck.
+ z=9.57-y
+ outline=[(-.74,0),(.74,0),(.74,.898),(0,1.538),(-.74,.898)]
+ front=[V((x+a,y,z+b)) for a,b in outline]
+ shell(plaster,front,[p-Y*1.61 for p in front])
+ box('664639',x,y+.045,z+.043,1.62,.129,.138)
+ for s in [-1,1]:
+  box('a66343',x+s*.694,y+.067,z+.484,.129,.125,.917)
+  beam(dark,(x,y-.694,z+1.53),(x+s*.954,y-.694,z+.75),.122,1.937)
+  beam('c88650',(x,y+.296,z+1.571),(x+s*.954,y+.296,z+.791),.117,.073)
+  beam('f1c68d',(x,y+.351,z+1.597),(x+s*.954,y+.351,z+.817),.032,.028)
+  for j in range(5):
+   u=j*.188
+   beam(['226777','2c8e89'][j%2],(x+s*u,y-.694,z+1.63-.812*u),(x+s*(u+.19),y-.694,z+1.495-.812*u),.071,1.932)
+  if not lite:
+   for i in range(4):
+    a=y+.253-i*.423
+    tube('458e8a',(x,a,z+1.668),(x+s*.942,a,z+.897),.028,n=6)
+ tube(gold,(x,y+.218,z+1.647),(x,y+.218,z+1.893),.061,.004,n=6)
+ def disc(c,off,r):tube(c,(x,y+off-.04,z+.635),(x,y+off,z+.635),r,n=12 if lite else 24)
+ disc(dark,.081,.483);disc(gold,.106,.426);disc('17516b',.126,.383)
+ for j in range(4):
+  v=V((sin(pi*j/4),0,cos(pi*j/4)))*.383
+  p=V((x,y+.15,z+.635))
+  beam(pale,p-v,p+v,.027)
+ disc('d29454',.185,.096)
+def crafts():
+ for s in [-1,1]:
+  side(s*pi/2)
+  dormer(s*.03,2.78)
+ side(0)
+ for j in range(-10,11):
+  y=j*.356
+  tube('ce6540',(0,y-.169,9.571),(0,y+.174,9.571),.141,.165,8)
+  if not lite:tube('ffab66',(0,y+.135,9.571),(0,y+.16,9.571),.171,n=8)
+ # Door rosettes, ornamental forged hinges and a pair of ring pulls.
+ for s in [-1,1]:
+  for z in [.49,1.81]:
+   for k in [-1,1]:
+    beam('4a3934',(s*.245,3.23,z),(s*.12,3.235,z+.102*k),.038)
+  if not lite:
+   arch('e6a341',.105*s,3.288,1.005,.064,.021,.015,12,2*pi,False)
+   for z in [.21,2.128]:
+    box('b87647',s*.361,3.214,z,.647,.043,.046)
+   for x in [.709,.035]:
+    box('a6613a',s*x,3.212,1.172,.035,.038,1.953)
+
+def street_lamp():
+ # Lantern posts are octagonal, with a guard rail and a folded copper crown.
+ for h,r,rr in [(.023,.26,.264),(.336,.247,.258),(.419,.277,.262),(.619,.163,.162),(2.358,.117,.129),(2.562,.171,.21),(3.166,.316,.352),(3.231,.351,.368)]:
+  drum('6f4a3a' if h<2.5 else 'b37942',h,.046,r,rr,8)
+ for i in range(6):
+  side(i*pi/3)
+  beam('d19b4d',(0,.241,2.972),(0,.323,3.237),.027)
+  if not lite:
+   for s in [-1,1]:
+    beam(dark,(0,.226,2.953),(s*.118,.176,2.781),.019)
+    beam('ca934b',(0,.279,3.133),(s*.143,.319,3.253),.023)
+   tube('d09452',(0,.406,3.272),(0,.053,3.558),.02,n=6)
+ side(0)
+ drum(gold,3.688,.119,.023,.087,8);drum(gold,3.807,.183,.087,.003,8)
+
 def window(x,y,z,flowers=False,shutter=False):
+ casement(x,y,z,flowers,shutter)
  box(dark,x,y+.06,z,1.19,.16,1.61)
  box(glass,x,y+.14,z,.99,.09,1.39)
  for i in [-1,1]:
@@ -291,10 +435,7 @@ def house():
     tube(gold,(.105*s,y+.22,1.08),(.105*s,y+.29,1.08),.055)
    box(wood,0,y+.18,2.35,1.76,.24,.21)
    box(stone,0,y+.23,.061,1.87,.57,.122)
-   for j in range(9):
-    x=(j-4)*.235
-    beam(red if j%2==0 else pale,(x,y,2.9),(x,y+.96,2.44),.06,.233)
-    box(red if j%2==0 else pale,x,y+.96,2.4,.235,.06,.15)
+   awning(y)
   if i%2==0:
    a=[V((x,y+.14,z)) for x,z in ((-3.61,5.78),(0,9.38),(3.61,5.78))]
    shell(plaster,a,[v-Y*.3 for v in a])
@@ -321,8 +462,7 @@ def house():
     p=V((j*.25*s,-3.69+k*.265,9.52-.25*j))
     v=V((.28*s,0,-.23))
     c=alt(R.choice(['d65535','cc4330','e45c31']))
-    shell(c,[p,p+.265*Y,p+.265*Y+v,p+v],[p-Z*.06,p+.265*Y-Z*.06,p+.265*Y+v-Z*.06,p+v-Z*.06])
-    tube(alt('e3633f'),p,p+v,.052,.069,6)
+    pan(s,p,c)
  tube(red,(0,-3.83,9.57),(0,3.83,9.57),.137,n=8)
  box('8c5f50',2,-1.74,8.03,.79,.83,2.09)
  for i in range(4):
@@ -332,6 +472,7 @@ def house():
  box(stone,2,-1.74,9.19,1.05,1.05,.19)
  for i in [-1,1]:drum(red,9.23,.38,.21,.16,10,2+.23*i,-1.74)
  facade()
+ crafts()
  done('House')
 def spire(z,r,h,n=12):
  last=r;zz=z
@@ -480,6 +621,7 @@ def props():
  for v in ring(6,1,pi/6):tube(dark,v*.21+Z*2.66,v*.33+Z*3.26,.023,n=5)
  drum('24575f',3.26,.29,.458,.054,6)
  drum(gold,3.55,.15,.078,.02,6)
+ street_lamp()
  done('Lantern')
  for x in [-1.4,1.4]:
   box(wood,x,0,.24,.18,.18,1.67)
@@ -487,15 +629,79 @@ def props():
  for z in [.35,.88]:box(alt(wood),0,0,z,2.73,.107,.16)
  beam('a56845',(-1.28,-.086,.23),(1.28,-.086,1.02),.08)
  done('Fence')
+def trade(j):
+ # Cast trade signs, one separate shared mesh for each of the three shops.
+ # Lantern brackets and sign boards are fixed above the entrance clearances.
+ x=1.186
+ y=4.079
+ z=3.692
+ col=['903d32','18497a','167563'][j]
+ box(wood,x,3.344,4.284,.144,.336,.992)
+ box('41303e',x,3.854,4.64,.072,1.338,.089)
+ tube(gold,(x,4.484,4.64),(x,4.661,4.64),.089,.004,8)
+ beam('453642',(x,3.391,4.18),(x,3.893,4.631),.054)
+ for s in [-1,1]:
+  tube('58473d',(x,y+s*.261,z+.368),(x,y+s*.261,4.66),.02,n=6)
+  drum(gold,4.511,.137,.042,.04,6,x,y+s*.261)
+ # Side sign and a smaller wall medallion. Local X,Y are oriented along
+ # the blade and normal to it. The icon panels are legible from both ends.
+ for a,px,py,pz,r in [(pi*.5,x,y,z,.493),(-pi*.5,x,y,z,.493),(0,-1.546,3.12,1.693,.261)]:
+  side(a,px,py,pz)
+  def plate(c,off,rad):
+   tube(c,(0,r*(off-.09),0),(0,r*off,0),r*rad,n=12 if lite else 24)
+  plate(dark,.077,1.068)
+  plate(gold,.132,1)
+  plate(col,.184,.908)
+  def outline(c,coords,depth=.215):
+   polygon(c,[V((r*u,r*depth,r*v)) for u,v in coords],Y)
+  def stroke(c,x0,z0,x1,z1,w=.062):
+   beam(c,(r*x0,r*.256,r*z0),(r*x1,r*.256,r*z1),r*w)
+  for m in range(8):
+   angle=m*pi*.25
+   u,v=.803*cos(angle),.803*sin(angle)
+   outline(pale,[(u-.049,v),(u,v+.049),(u+.049,v),(u,v-.049)])
+  # Tankard, open book, glazed amphora
+  if j==0:
+   outline(pale,[(-.464,.278),(.244,.278),(.197,-.55),(-.4,-.55)])
+   for i in range(3):stroke('b7632f',-.31+i*.195,.107,-.288+i*.177,-.452,.088)
+   for h in [-.44,.097]:stroke(gold,-.448,h,.233,h,.077)
+   for h in [0,-.35]:stroke(pale,.215,h,.467,h,.108)
+   stroke(pale,.482,0,.482,-.35,.108)
+   for u,v in [(-.374,.306),(-.143,.395),(.082,.35),(.244,.295)]:
+    tube('fff9d9',(u*r,.24*r,v*r),(u*r,.32*r,v*r),r*.164,n=8)
+  elif j==1:
+   for s in [-1,1]:
+    outline(pale,[(.036*s,.238),(.244*s,.357),(.565*s,.394),(.565*s,-.256),(.31*s,-.277),(.036*s,-.427)])
+    for v in [.186,0,-.186]:stroke('c69658',s*.146,v-.057,s*.461,v+.033,.044)
+    stroke(gold,.026*s,-.546,.573*s,-.37)
+   stroke(gold,0,.418,0,.648,.046)
+   stroke(gold,-.112,.535,.112,.535,.046)
+  else:
+   outline(pale,[(-.198,.514),(-.147,.17),(-.383,.016),(-.432,-.235),(-.21,-.512),(.21,-.512),(.432,-.235),(.383,.016),(.147,.17),(.198,.514)])
+   for v,w in [(.526,.254),(.26,.17),(-.103,.401),(-.495,.248)]:
+    stroke(gold,-w,v,w,v,.078)
+   for s in [-1,1]:
+    stroke('46888b',0,-.422,.266*s,-.227,.071)
+    stroke(gold,.165*s,.344,.471*s,.311,.065)
+    stroke(gold,.471*s,.311,.358*s,.057,.065)
+  if not lite:
+   for s in [-1,1]:
+    for i in range(5):
+     h=.3+i*.143
+     u=.743*cos(h)*s;v=-.743*sin(h)
+     outline('ffc86c',[(u-.094*s,v+.024),(u,v+.063),(u+.018*s,v-.061)])
+ done(['InnSign','ArchiveSign','WorkshopSign'][j])
+
 for lite in (True,False):
  for obj in list(bpy.data.objects):bpy.data.objects.remove(obj,do_unlink=True)
  for mesh in list(bpy.data.meshes):bpy.data.meshes.remove(mesh)
  R.seed(18)
  house();tower();mill();gate();props()
+ for k in range(3):trade(k)
  bpy.ops.export_scene.gltf(filepath=root+'/dist/'+('town-lite.glb' if lite else 'town.glb'),export_format='GLB',export_vertex_color='ACTIVE',export_animations=False)
 for obj in bpy.context.scene.objects:
  if not obj.parent:
-  obj.location.x={'House':0,'Tower':-12,'Windmill':13,'Gate':28,'Fence':-4,'Lantern':6}[obj.name]
+  obj.location.x={'House':0,'Tower':-12,'Windmill':13,'Gate':28,'Fence':-4,'Lantern':6,'InnSign':0,'ArchiveSign':-8,'WorkshopSign':8}[obj.name]
 for screen in bpy.data.screens:
  for area in screen.areas:
   if area.type=='VIEW_3D':

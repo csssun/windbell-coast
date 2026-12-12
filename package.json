@@ -6,7 +6,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "node scripts/verify.mjs",
-    "test": "node check.mjs",
+    "test": "node check.mjs && node check-battle.mjs",
     "start": "node scripts/serve.mjs"
   }
 }

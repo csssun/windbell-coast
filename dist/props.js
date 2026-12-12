@@ -105,6 +105,7 @@ export function chest(type){
  root.userData.animate(0);return root
 }
 export function mob(type){
+ if(type>=9)return fieldBeast(type)
  if(type>2)return wild(type)
  const root=new T.Group(),spirit=new T.Group(),key='mob'+type
  root.add(spirit)
@@ -114,9 +115,9 @@ export function mob(type){
   [0x7224b5,0x29134d,0xcf65ff,0x67ffff]
  ][type],gold=0xffc554,mask=0x17132e
  const [body,bake]=batch(spirit,key),[glow,finish]=batch(spirit,key+'face',true)
- body(orb,c,0,.03,0,.455,.42,.38)
+ body(shell,c,0,.03,0,.455,.42,.38)
  body(gem,dark,0,-.205,-.025,.35,.29,.308)
- body(orb,mask,0,.015,.205,.396,.314,.232)
+ body(shell,mask,0,.015,.205,.396,.314,.232)
  body(diamond,bright,0,-.418,-.065,.193,.276,.178)
  body(diamond,gold,0,-.34,.216,.104,.095,.061)
  body(diamond,gold,0,.277,.344,.115,.139,.051)
@@ -151,6 +152,11 @@ export function mob(type){
   body(diamond,gold,0,.459,0,.134,.272,.111)
   glow(diamond,light,0,.487,.095,.065,.143,.051)
  }
+ for(let s of [-1,1]){
+  for(let j=0;j<3;j++)glow(gem,j===1?gold:light,s*(.21+j*.033),-.049-.012*j,.369-.016*j,.012,.019,.017)
+  body(diamond,gold,s*.19,-.301,.211,.043,.116,.044,s*.87)
+ }
+ if(type===2)body(hoop,gold,0,.562,-.155,.339,.34,.26,pi/9,pi/2)
  const skin=bake();finish()
  const [aura,wrap]=batch(spirit,key+'aura',true)
  for(let i=0;i<5;i++)aura(diamond,i%2?light:bright,.471*cos(i*1.257),0,.471*sin(i*1.257),.032,.066,.032)
@@ -217,6 +223,35 @@ function wild(k){
  }
  if(k===5){b(orb,l,0,-.096,.369,.17,.117,.143);b(gem,d,0,-.062,.497,.06,.046,.048)}
  if(k===8)b(diamond,l,0,.27,.319,.088,.11,.07)
+ for(let s of [-1,1]){
+  if(k===3){
+   b(orb,l,0,-.158,.332,.224,.108,.061)
+   for(let j=0;j<3;j++)b(diamond,l,s*(.108+.126*j),.264-.016*j,.236-.017*j,.05,.133,.055,-s*.43)
+   b(gem,0xff977b,s*.245,-.073,.338,.054,.022,.028)
+  }
+  if(k===4){
+   b(gem,0xf5938c,s*.231,-.06,.322,.061,.039,.046)
+   b(orb,0x539745,s*.081,.639,-.022,.06,.156,.033,-s*.823)
+  }
+  if(k===5||k===6){
+   b(diamond,l,s*.221,.138,.318,.066,.033,.044,s*.48)
+   b(diamond,d,s*.134,.134,.336,.091,.019,.046,s*.46)
+   b(diamond,l,s*.144,-.261,.261,.086,.141,.045,s*.39)
+   if(k===6)b(diamond,ivory,s*.08,-.121,.355,.023,.071,.024)
+  }
+  if(k===7){
+   for(let j=0;j<6;j++){
+    let a=j*pi/6,z=.567*cos(a)
+    b(diamond,mint,s*.567*sin(a),.364,z,.056,.122,.056,-s*.288)
+   }
+  }
+  if(k===8){
+   b(rock,c,0,-.287,.023,.342,.25,.231)
+   b(diamond,l,0,-.28,.245,.076,.094,.054)
+   b(diamond,l,s*.247,.18,.282,.159,.024,.036,s*.32)
+   b(diamond,brass,s*.486,.091,.223,.097,.086,.041)
+  }
+ }
  const skin=end()
  root.userData.animate=(t,attack=0,hurt=0)=>{
   const a=sin(attack*pi),h=sin(hurt*pi),wave=sin(t*(k===6?10:3))
@@ -229,4 +264,249 @@ function wild(k){
   })
  }
  root.userData.animate(0);return root
+}
+
+// Articulated creatures. Rigid parts share a single batched mesh per joint.
+const shell=new T.SphereGeometry(1,20,14), crystal=new T.DodecahedronGeometry(1), hoop=new T.TorusGeometry(1,.075,7,36)
+const ink=0x161329, ivory=0xfff4d5, brass=0xffbd4c, mint=0xa3fff7
+function fieldBeast(k){
+ const root=new T.Group(),joints=[],animations=[],sides=[-1,1]
+ function part(label,origin,build,move,host=root){
+  const tag='fauna'+k+label,[put,finish]=batch(host,tag)
+  if(!cached.has(tag)){
+   // Swept horns, feelers and legs with changing cross sections.
+   const sweep=(color,list,n=12,edges=8)=>{
+    const curve=new T.CatmullRomCurve3(list.map(p=>new T.Vector3(...p)),false,'catmullrom')
+    let g=new T.TubeGeometry(curve,n,1,edges,false)
+    const attr=g.attributes.position
+    for(let i=0;i<=n;i++){
+     const u=i/n*(list.length-1),j=Math.min(Math.floor(u),list.length-2)
+     const r=Math.max(.001,list[j][3]+(u-j)*(list[j+1][3]-list[j][3]))
+     const c=curve.getPointAt(i/n)
+     for(let a=0;a<=edges;a++){
+      const idx=i*(edges+1)+a
+      let p=new T.Vector3().fromBufferAttribute(attr,idx).sub(c).multiplyScalar(r).add(c)
+      attr.setXYZ(idx,p.x,p.y,p.z)
+     }
+    }
+    g.computeVertexNormals();put(g,color,0,0,0,1,1,1);g.dispose()
+   }
+   const eye=(s,x,y,z,r,c=brass,tilt=.22)=>{
+    put(orb,ink,s*x,y,z,r,r*1.17,r*.59,-s*tilt)
+    put(orb,c,s*x,y,z+r*.34,r*.76,r*.93,r*.35,-s*tilt)
+    put(gem,ink,s*x,y,z+r*.63,r*.26,r*.69,r*.18,-s*tilt)
+    put(gem,0xffffff,s*x-.26*r,y+.42*r,z+r*.76,.21*r,.24*r,.12*r)
+   }
+   build(put,sweep,eye)
+  }
+  const m=finish();m.position.set(...origin);m.name='Fauna '+k+' | '+label;joints.push(m)
+  if(move)animations.push((t,a,h)=>move(m,t,a,h))
+  return m
+ }
+ if(k===9){
+  const jade=0x128676,green=0x42eab7,deep=0x193951
+  const core=part('thorax',[0,.63,0],(p,sweep,eye)=>{
+   p(shell,deep,0,0,-.06,.54,.46,.64)
+   p(shell,jade,0,.02,.43,.417,.347,.302)
+   p(orb,deep,0,-.12,.648,.28,.16,.14)
+   sweep(deep,[[0,.159,.625,.15],[0,.43,.82,.095],[0,.71,.81,.055],[0,.85,.68,.001]])
+   p(diamond,brass,0,.313,.735,.063,.109,.07,0,.38)
+   for(const s of sides){
+    eye(s,.228,.026,.674,.092,0xfbf26d)
+    sweep(ivory,[[s*.124,-.129,.72,.053],[s*.201,-.175,.858,.036],[s*.137,-.068,.924,0]])
+    sweep(brass,[[s*.389,.12,.27,.048],[s*.266,.4,.26,.034],[0,.45,.26,.033]])
+    sweep(green,[[s*.067,.435,.798,.045],[s*.122,.575,.86,.04],[s*.161,.677,.829,.001]])
+   }
+  },(m,t,a,h)=>{m.position.y=.63+.021*sin(t*4);m.rotation.x=.08*sin(t*4)+a*.29-h*.19;m.position.z=.29*a})
+  for(const s of sides){
+   part('elytron'+s,[s*.095,.19,.21],(p,sweep)=>{
+    p(shell,jade,s*.152,.071,-.365,.328,.307,.524,0,-.3)
+    sweep(brass,[[s*.082,.07,.081,.026],[s*.25,.297,-.239,.028],[s*.333,.35,-.472,.015],[s*.303,.208,-.777,.003]])
+    for(let j=0;j<4;j++)p(gem,green,s*(.36-.015*j),.151+.082*sin(j),-.18-.161*j,.05,.053,.073)
+   },(m,t,a)=>{m.rotation.y=-s*(.04*sin(t*6)+.43*a)},core)
+   for(let j=0;j<3;j++)part('foot'+s+j,[s*.33,.56,.3-j*.352],(p,sweep)=>{
+    sweep(deep,[[0,0,0,.104],[s*.296,-.055,0,.067],[s*.376,-.377,.023,.046],[s*.402,-.555,.094,0]])
+    p(orb,jade,s*.294,-.072,0,.095,.119,.086,s*.42)
+    p(diamond,brass,s*.312,-.089,.083,.034,.067,.021)
+   },(m,t,a)=>{m.rotation.x=sin(t*7+s*1.57+j*pi)*.214;m.position.y=.56+.086*Math.max(0,sin(t*7+s*1.57+j*pi))+.09*a})
+  }
+ }
+ if(k===10){
+  const aub=0x61214b,orange=0xff7529,amber=0xffcf51
+  const core=part('lantern',[0,1.018,0],(p,sweep,eye)=>{
+   p(shell,aub,0,.083,0,.245,.251,.239)
+   p(shell,amber,0,-.293,0,.21,.28,.19)
+   for(let j=0;j<6;j++){
+    let a=j*pi/3
+    sweep(aub,[[.08*cos(a),-.068,.08*sin(a),.034],[.21*cos(a),-.291,.19*sin(a),.021],[.09*cos(a),-.555,.09*sin(a),.023]])
+   }
+   for(const s of sides){
+    eye(s,.111,.103,.19,.069,amber)
+    sweep(aub,[[s*.068,.22,0,.03],[s*.119,.43,.05,.024],[s*.237,.528,.1,.011]])
+    p(gem,orange,s*.237,.528,.1,.042,.057,.042)
+   }
+   p(diamond,orange,0,-.622,0,.079,.17,.079)
+  },(m,t,a,h)=>{m.position.y=1.018+.071*sin(t*5)-.157*a;m.rotation.x=.152*sin(t*3)+a*.36-.23*h})
+  for(const s of sides)part('wing'+s,[s*.109,.093,0],p=>{
+   for(let j=0;j<2;j++){
+    const x=s*(j?.351:.474),y=j?-.298:.221,r=j?.69:1,ang=s*(j?-1.018:.845)
+    p(shell,aub,x,y,0,.627*r,.269*r,.074,ang)
+    p(shell,orange,x,y,0,.559*r,.226*r,.083,ang)
+    p(shell,amber,x*.847,y*.795,0,.401*r,.154*r,.092,ang)
+    for(const f of sides){
+     p(orb,aub,x*1.26,y*1.5,.061*f,.133*r,.139*r,.044)
+     p(orb,ivory,x*1.26,y*1.5,.099*f,.082*r,.097*r,.024)
+     p(diamond,orange,x*1.26,y*1.5,.124*f,.055*r,.069*r,.011)
+     for(let l=0;l<4;l++)p(diamond,ivory,x*(.716+l*.135),y*(.101+l*.22),f*.083,.022,.039,.011,ang)
+    }
+   }
+  },(m,t,a)=>{m.rotation.y=s*(.33+.597*sin(13*t)+a*.369);m.rotation.z=s*.086*cos(13*t)},core)
+ }
+ if(k===11||k===14){
+  const frost=k===14,c=frost?0x99e1ff:0xedcea2,d=frost?0x2f4983:0x663957,l=frost?mint:ivory
+  const body=part('saddle',[0,.755,0],(p,sweep)=>{
+   p(shell,c,0,0,-.074,.327,.306,.566)
+   p(shell,l,0,.137,.224,.282,.33,.287)
+   p(shell,c,0,.266,.292,.243,.379,.23,0,.345)
+   for(let q=0;q<8;q++){
+    const a=q*pi/4
+    p(diamond,q%2===0?c:l,.217*cos(a),.153,.251+.226*sin(a),.139,.272,.131,-.36*cos(a),.36*sin(a))
+   }
+   for(let s of sides)for(let j=0;j<4;j++)p(diamond,j===0?brass:l,s*.295,.09+.044*sin(j*2),-.1*j,.029,.09,.063)
+   p(orb,l,0,.122,-.608,.105,.125,.201,0,.583)
+   p(diamond,brass,0,.09,.537,.086,.142,.04)
+   p(diamond,d,0,.09,.576,.047,.071,.019)
+  },(m,t,a,h)=>{m.position.y=.755+.016*sin(3*t)-.056*a;m.rotation.x=.17*a-h*.14})
+  for(let s of sides)for(let f of sides){
+   part('hoof'+s+','+f,[s*.182,.698,f*.345-.05],(p,sweep)=>{
+    sweep(c,[[0,0,0,.137],[0,-.316,-f*.068,.082],[0,-.594,.016,.053]])
+    p(orb,d,0,-.609,.033,.079,.089,.106,0,-.24)
+    p(orb,brass,0,-.509,.013,.067,.032,.074)
+   },(m,t,a)=>{m.rotation.x=s*f*sin(3.7*t)*.061-.319*a*f;m.position.y=.698+(f>0?a*.084:0)})
+  }
+  part('crown',[0,.492,.407],(p,sweep,eye)=>{
+   p(shell,c,0,0,0,.233,.254,.237)
+   p(orb,l,0,-.095,.19,.156,.124,.176)
+   p(orb,d,0,-.05,.331,.077,.051,.05)
+   p(diamond,brass,0,.138,.203,.076,.13,.029)
+   p(diamond,frost?mint:d,0,.152,.23,.04,.085,.023)
+   for(let s of sides){
+    eye(s,.138,.009,.177,.058,frost?0x39d8ed:brass)
+    p(orb,d,s*.296,.083,-.055,.185,.074,.081,s*.36)
+    p(orb,l,s*.305,.086,.002,.117,.04,.04,s*.36)
+    if(!frost){
+     sweep(d,[[s*.109,.169,0,.121],[s*.25,.38,0,.141],[s*.393,.305,.085,.1],[s*.409,.113,.15,.066],[s*.307,.085,.186,.032],[s*.281,.179,.19,.001]],23)
+     for(let j=0;j<4;j++)p(orb,brass,s*(.235+.052*j),.365-.016*j*j,.052+j*.026,.021,.113-.014*j,.107-j*.009,-s*(.32*j),0,.3*s)
+    }else{
+     sweep(d,[[s*.132,.19,0,.064],[s*.25,.402,-.1,.052],[s*.57,.51,-.158,.032],[s*.725,.75,-.161,.001]])
+     for(let j=0;j<3;j++){
+      const x=.262+.148*j,y=.413+.052*j,z=-.103-.028*j
+      sweep(j===1?brass:0x458eda,[[s*x,y,z,.039],[s*(x-.013),y+.138,z,.032],[s*(x+.036),y+.351-.044*j,z,.001]])
+      p(diamond,mint,s*(x+.021),y+.22-.032*j,z,.042,.113,.046,-s*.19)
+      p(orb,brass,s*x,y,z,.057,.042,.054)
+     }
+     sweep(brass,[[s*.56,.504,-.13,.007],[s*.56,.313,-.13,.007]],4)
+     p(diamond,mint,s*.56,.257,-.13,.049,.094,.049)
+    }
+   }
+  },(m,t,a,h)=>{m.rotation.x=.052*sin(2.5*t)+a*.81-h*.19;m.rotation.y=.113*sin(1.69*t)},body)
+ }
+ if(k===12){
+  const violet=0x614fd5,cyan=0x4ef6ff
+  const core=part('mantle',[0,.802,0],(p,sweep,eye)=>{
+   p(shell,violet,0,.043,-.046,.499,.574,.455,0,-.257)
+   p(shell,0x937be8,0,-.136,.131,.45,.314,.389)
+   for(let s of sides){
+    eye(s,.211,-.058,.433,.103,cyan)
+    for(let i=0;i<3;i++)p(hoop,cyan,s*(.333-i*.079),.163+i*.122,.267,.099,.093,.088,0,-.481,s*.53)
+    p(orb,violet,s*.496,.283,-.088,.192,.084,.211,s*.47)
+   }
+   p(hoop,ink,0,-.237,.486,.094,.087,.074)
+   p(gem,ink,0,-.237,.493,.078,.077,.031)
+   p(diamond,brass,0,.586,-.107,.074,.216,.08)
+  },(m,t,a,h)=>{m.position.y=.802+.046*sin(3*t)+a*.182;m.scale.y=1+.05*sin(4*t)-h*.117})
+  for(let j=0;j<8;j++){
+   const u=j*pi/4+.3927
+   part('curl'+j,[.207*sin(u),-.272,.207*cos(u)],(p,sweep)=>{
+    sweep(violet,[[0,0,0,.145],[0,-.304,.09,.113],[0,-.39,.332,.086],[0,-.34,.57,.06],[0,-.19,.55,.038],[0,-.212,.465,0]],17)
+    for(let n=0;n<4;n++)p(orb,cyan,0,-.287,.192+.061*n,.081-.012*n,.039,.031)
+   },(m,t,a)=>{m.rotation.set(-.105+.102*sin(4*t+u*2)-.639*a,u+.133*sin(3*t+u),0,'YXZ')},core)
+  }
+ }
+ if(k===13){
+  const deep=0x222f63,light=0x5cffff
+  const engine=part('lens',[0,.998,0],p=>{
+   p(crystal,deep,0,0,0,.375,.375,.375)
+   p(hoop,brass,0,0,.253,.283,.283,.289)
+   p(orb,light,0,0,.283,.196,.196,.153)
+   p(diamond,deep,0,0,.444,.055,.146,.018)
+   for(let s of sides){
+    p(diamond,brass,0,s*.546,0,.102,.287,.12)
+    p(diamond,light,0,s*.546,.122,.05,.163,.054)
+   }
+  },(m,t,a,h)=>{m.position.y=.998+.084*sin(2*t);m.position.z=a*.2-h*.12})
+  for(let s of sides)part('orrery'+s,[0,0,0],p=>{
+   const r=s>0?.776:.562
+   p(hoop,brass,0,0,0,r,r,.52)
+   p(hoop,deep,0,0,0,r-.043,r-.043,.381)
+   for(let j=0;j<12;j++){
+    const a=j*pi/6
+    p(diamond,j%3===0?light:ivory,sin(a)*r,cos(a)*r,0,.049,j%3===0?.158:.069,.062,-a)
+   }
+  },(m,t,a)=>{m.rotation.set(.56*s+.29*sin(2*t),s*(.39+.19*cos(t)-.39*a),s*(t*1.68+3*a))},engine)
+ }
+ if(k===15){
+  const red=0xc73237,fire=0xff6829,dark=0x401c42
+  const core=part('chest',[0,.843,0],(p,sweep)=>{
+   p(shell,red,0,0,-.096,.36,.388,.564)
+   sweep(red,[[0,0,.123,.314],[0,.316,.331,.235],[0,.457,.459,.22]])
+   for(let j=0;j<5;j++)p(orb,j%2?brass:0xffcf7b,0,.336-j*.115,.523-.028*j,.193+j*.011,.079,.071)
+   for(let j=0;j<5;j++)p(diamond,dark,0,.584-j*.069,.119-.179*j,.062,.239-.028*j,.113,0,-.5)
+   for(let s of sides){
+    p(orb,red,s*.273,-.259,-.154,.184,.257,.221)
+    p(orb,dark,s*.267,-.509,-.041,.14,.118,.237)
+    for(let j=-1;j<=1;j++)p(diamond,ivory,s*.267+.083*j,-.533,.153,.05,.044,.119)
+   }
+  },(m,t,a,h)=>{m.position.y=.843+.089*cos(t*5)-a*.103;m.rotation.x=.13*a-h*.18})
+  part('jaw',[0,.49,.508],(p,sweep,eye)=>{
+   p(shell,red,0,0,0,.295,.24,.304)
+   p(orb,dark,0,-.142,.243,.217,.087,.207)
+   p(orb,fire,0,-.082,.262,.218,.091,.212)
+   p(diamond,brass,0,.131,.251,.057,.152,.056,0,-.337)
+   for(let s of sides){
+    eye(s,.158,.049,.215,.086,brass,.48)
+    p(orb,ink,s*.079,-.038,.438,.025,.018,.032)
+    p(diamond,ivory,s*.146,-.161,.375,.035,.071,.031)
+    sweep(dark,[[s*.163,.13,-.044,.104],[s*.265,.292,-.21,.069],[s*.252,.558,-.31,0]])
+    p(diamond,brass,s*.251,.308,-.217,.077,.121,.081,0,-.389)
+    for(let j=0;j<3;j++)p(diamond,j%2?red:fire,s*(.308-.013*j),.065-.08*j,.022,.089,.235-.017*j,.074,-s*(1.07+j*.336),0,s*.32)
+   }
+  },(m,t,a)=>{m.rotation.x=.089*sin(t*3)+.571*a;m.rotation.y=.124*sin(2*t)},core)
+  part('tail',[0,.021,-.437],(p,sweep)=>{
+   sweep(red,[[0,0,0,.224],[.15,-.11,-.451,.117],[.281,.023,-.73,.063],[.233,.233,-.912,.018]])
+   p(diamond,fire,.233,.233,-.912,.112,.211,.097,0,-.619)
+   p(diamond,brass,.233,.286,-.925,.071,.208,.062,0,-.48)
+  },(m,t,a)=>{m.rotation.y=.458*sin(3*t);m.rotation.x=.074*cos(t)+a*.43},core)
+  for(let s of sides)part('sail'+s,[s*.236,.147,-.037],(p,sweep)=>{
+   const knots=[[0,0,0],[s*.423,.447,-.168],[s*1.037,.631,-.374],[s*.955,.205,-.432],[s*.775,-.058,-.427],[s*.477,-.25,-.289],[s*.218,-.208,-.174]]
+   const ridge=knots[1]
+   // Double-faced, arched wing membranes between the radial bones.
+   for(let j=2;j<7;j++){
+    const b=knots[j],c=knots[(j+1)%7],mid=b.map((v,n)=>(v+c[n])/2+(ridge[n]-(v+c[n])/2)*.159)
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute([ ...ridge,...b,...mid,...ridge,...mid,...c,...ridge,...mid,...b,...ridge,...c,...mid],3))
+    g.computeVertexNormals();p(g,j%2?0x902344:red,0,0,0,1,1,1);g.dispose()
+    sweep(j===2?dark:fire,[[...ridge,.035],[...b,.012]],6)
+   }
+   sweep(dark,[[0,0,0,.091],[...ridge,.064],[s*.761,.618,-.275,.041],[s*1.119,.689,-.391,0]])
+   p(diamond,brass,s*.422,.493,-.167,.055,.155,.056,-s*.29)
+  },(m,t,a)=>{m.rotation.z=s*(.328*sin(t*5)+.17*a);m.rotation.y=s*(.181+.118*cos(t*5)-.46*a)},core)
+ }
+ root.userData.animate=(t,attack=0,hurt=0)=>{
+  const a=sin(pi*attack),h=sin(pi*hurt)
+  for(const update of animations)update(t,a,h)
+  for(const m of joints)m.material.emissive.setRGB(h*.7+.065*a,h*.26+.017*a,h*.09)
+ }
+ root.userData.animate(0)
+ return root
 }
