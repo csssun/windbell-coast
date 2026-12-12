@@ -22,6 +22,23 @@ onresize=resize;resize()
 let id=data.team[0],hero=makeHero(id),pos=new V(0,land.floorY(0,36),36),yaw=0,pitch=.055,zoom=5.45,t=0
 hero.userData.player=true;scene.add(hero)
 let surge=0,pace=0,combatFocus=0
+// Tree trunks already block the player. Test the wider, elevated crowns only
+// against the camera boom, so the walker can still cross under low branches.
+const crowns=land.trees.map(([x,z,s,k])=>{
+ const pine=k===2
+ return {x,z,y:ground(x,z)+(pine?3.58:4.16)*s,r:(pine?1.69:2.62)*s+.18,ratio:pine?.58:.91}
+})
+function clearCrowns(origin,ray,d){
+ for(const tree of crowns){
+   const dx=tree.x-origin.x,dz=tree.z-origin.z
+   if(abs(dx)>d+tree.r||abs(dz)>d+tree.r)continue
+   const dy=(tree.y-origin.y)*tree.ratio,vy=ray.y*tree.ratio
+   const a=ray.x*ray.x+ray.z*ray.z+vy*vy,b=dx*ray.x+dz*ray.z+dy*vy
+   const c=dx*dx+dy*dy+dz*dz-tree.r*tree.r,disc=b*b-a*c
+   if(disc>0&&b>0&&c>0)d=min(d,max(2.08,(b-Math.sqrt(disc))/a-.12))
+ }
+ return d
+}
 function cameraStep(){
  const focus=sin(PI*surge/2.35),tilt=pitch+focus*.29+combatFocus*.135
  const origin=pos.clone().add(new V(0,1.45+focus*.45,0)),ray=new V(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt))
@@ -31,6 +48,7 @@ function cameraStep(){
  if(adv.occupied(v.x,v.z,.28)&&v.y<2+(adv.room<0?land.floorY(v.x,v.z):0)){d=max(.08,j-.25);break}
  if(adv.room>=0?adv.wall(v.x,v.z,v.y,true):v.y<land.floorY(v.x,v.z)+.27||boxes.some(b=>dist(v,b.p)<.88&&v.y<b.p.y+1.12)||land.blocked(v.x,v.z,v.y,.24,true)){d=max(.08,j-.22);break}
  }
+ if(adv.room<0)d=clearCrowns(origin,ray,d)
  camera.position.copy(origin).addScaledVector(ray,d)
  if(shake>.004){camera.position.y+=shake*sin(t*77);camera.position.x+=shake*cos(t*93)}camera.lookAt(origin);camera.updateMatrixWorld();hero.visible=d>1.92
  sun.target.position.copy(pos);sun.position.copy(pos).add(new V(-45,70,32))
@@ -82,7 +100,7 @@ const boxes=[[2.1,31.7,0],[-9,-17,1],[10,7,1],[-18,19,0],[-48,8,2],[-57,-58,2],[
  return {o,i,type,p:o.position,open:+data.looted.includes(i)}
 })
 const species=['风灵','焰灵','守夜星灵','金钳潮蟹','铃伞菇','霜尾狐','夜翼蝠','流光水母','琥珀岩卫','翡翠甲虫','燃灯蛾','白棘山羊','蓝环章鱼','星盘机偶','霜冠鹿王','赤曜翼龙']
-const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5],[-15,40,9,3],[10,32,10,4],[4,-2,11,7],[-33,72,12,9],[-67,-37,13,13],[-66,-10,14,22],[-36,-58,15,28],[-45,41,11,10],[-68,26,9,8],[-27,-42,13,12],[-3,70,12,8],[-46,-24,10,11]].map(([x,z,kind,level],i)=>{
+const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5],[-15,40,9,3],[9,44,10,4],[4,-2,11,7],[-33,72,12,9],[-67,-37,13,13],[-66,-10,14,22],[-36,-58,15,28],[-45,41,11,10],[-68,26,9,8],[-27,-42,13,12],[-3,70,12,8],[-46,-24,10,11]].map(([x,z,kind,level],i)=>{
  const type=level>=13?2:level>=7?1:0
  const speed=[2.3,2.1,1.9,1.8,1.55,3.6,3.1,1.65,1.32,1.92,1.7,2.38,1.6,1.63,2.52,2.1][kind]
  const reach=[5.6,7,5.7,4.8,8,7.3,7][kind-9]??(kind===7?4.6:kind===8?3.1:kind===2?3.6:2)
@@ -278,6 +296,11 @@ function cartography(){
  g.strokeStyle='#e7d8a3';g.lineWidth=2.5;g.beginPath()
  for(let z=-34;z<=70;z++)g.lineTo(road(z),z)
  g.moveTo(-27,-18);g.lineTo(1,-18);g.stroke()
+ // The sea stair and quay rise above the bathymetric map.
+ g.fillStyle='#dac693';g.fillRect(15,28.64,23,4.72);g.fillRect(38,21,20,20)
+ g.fillStyle='#346677';g.fillRect(42,25,12,12);g.fillRect(40,22,16,2.7)
+ g.fillStyle='#a34432';g.fillRect(44,27,8,8)
+ g.fillStyle='#f6b633';g.beginPath();g.arc(54,38,3.75,0,2*PI);g.fill()
  for(let [x,z] of land.huts){g.fillStyle='#f5ddb2';g.fillRect(x-2.8,z-2.8,5.6,5.6);g.fillStyle='#b07557';g.fillRect(x-2.1,z-2.1,4.2,4.2)}
 }
 cartography()
@@ -313,7 +336,12 @@ function doorstep(i){
 function travel(n){
  if(adv.room>=0)changeRoom(-1)
  surge=pace=combatFocus=0;
- let [label,x,z]=spots[n];pos.copy(ready(x,z,.64));yaw=n===2?-1.12:n===5?-.62:0;pitch=n===2?.16:.055;zoom=5.45;hero.rotation.y=yaw;airborne=false;dy=0;keys={};close();note('✦　'+label+'　✦');chime(740,.8)
+ let [label,x,z]=spots[n]
+ pos.copy(ready(x,z,.64))
+ yaw=n===6?-PI/2:n===2?-1.12:n===5?-.62:0
+ pitch=n===6?.048:n===2?.16:.055
+ zoom=n===6?5.15:5.45
+ hero.rotation.y=yaw;airborne=false;dy=0;keys={};close();note('✦　'+label+'　✦');chime(740,.8)
 }
 function wallet(){document.querySelectorAll('.wallet').forEach(e=>e.innerHTML=icon('crystal')+data.money.toLocaleString('en-US'))}
 const key=(s)=>'<kbd>'+s+'</kbd>'

@@ -45,16 +45,16 @@ export function software(canvas){
   }
   return data
  }
- let width,height,buffer,shading,side,alpha,additive,writeDepth
+ let fineDetail=false,width,height,buffer,shading,side,alpha,additive,writeDepth
  function raster(i,j,k){
   const W=width,H=height,buf=buffer,dbuf=dst,wd=writeDepth,lit=shading,blend=alpha<1||additive
   const p=points,x=p[i],y=p[i+1],u=p[j],v=p[j+1],a=p[k],b=p[k+1]
   if((x<0&&u<0&&a<0)||(x>=width&&u>=width&&a>=width)||(y<0&&v<0&&b<0)||(y>=height&&v>=height&&b>=height))return
   const det=(u-x)*(b-y)-(a-x)*(v-y)
-  if((side===0&&det>=0)||(side===1&&det<0)||Math.abs(det)<.008)return
+  if((side===0&&det>=0)||(side===1&&det<0)||Math.abs(det)<(fineDetail?1e-8:.008))return
   const left=Math.max(0,Math.ceil(Math.min(x,u,a))),right=Math.min(width-1,Math.floor(Math.max(x,u,a))),top=Math.max(0,Math.ceil(Math.min(y,v,b))),bottom=Math.min(height-1,Math.floor(Math.max(y,v,b)))
   if(right<left||bottom<top)return
-  if(Math.abs(det)<.15&&lit)return
+  if(!fineDetail&&Math.abs(det)<.15&&lit)return
   const A=(b-y)/det,B=(x-a)/det,C=(y-v)/det,D=(u-x)/det
   const z=p[i+2],dz=p[j+2]-z,ez=p[k+2]-z
   const red=p[i+3],green=p[i+4],blue=p[i+5],dr=p[j+3]-red,dg=p[j+4]-green,db=p[j+5]-blue,er=p[k+3]-red,eg=p[k+4]-green,eb=p[k+5]-blue
@@ -109,6 +109,8 @@ export function software(canvas){
   const col=mat.color,icolor=o.instanceColor?.array,em=mat.emissive
   let cr=col?.r??1,cg=col?.g??1,cb=col?.b??1
   if(icolor){cr*=icolor[idx*3];cg*=icolor[idx*3+1];cb*=icolor[idx*3+2]}
+  // Tiny radial polygons meet at the pupil. Culling them exposes the sclera.
+  fineDetail=!bake&&(o.name==='iris'||o.name==='eyelid'||o.name==='features'||o.name==='face'||o.name==='lips')
   shading=!bake;width=bake?S:w;height=bake?S:h;buffer=bake?shadow:depth
   side=bake?2:mat.side;writeDepth=bake||mat.depthWrite;alpha=mat.opacity??1;additive=mat.blending===T.AdditiveBlending
   const needLight=n&&!mat.isMeshBasicMaterial,colors=mat.vertexColors&&c
@@ -371,7 +373,8 @@ export function software(canvas){
   if(indoor)fogDensity=0
   // Lower the internal pixel budget during camera movement, retaining full
   // scene geometry. Restore full resolution on the first stationary frame.
-  if(wasStatic&&motion===lastView.equals(view))setSize(cssWidth,cssHeight,!motion)
+  if(scene.userData.portrait){if(motion)setSize(cssWidth,cssHeight,false)}
+  else if(wasStatic&&motion===lastView.equals(view))setSize(cssWidth,cssHeight,!motion)
   if(!wasStatic||!lastView.equals(view)){
    depth.fill(0);pass=0
    if(indoor)dst.fill(0xffbcdeff)

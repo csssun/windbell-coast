@@ -26,7 +26,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   tmp.position.set(8*Math.sin(i*2.4),.32+i%19*.53,8*Math.cos(i*2.4));tmp.scale.set(.68,1+(i%5)*.45,.68);tmp.updateMatrix();dust.setMatrixAt(i,tmp.matrix)
  }
  scene.add(dust)
- let portrait=false,trial,object,model=-1,isMob=false,clock=0,angle=0,tilt=.08,distance=1,spell=0,elapsed=10,drag,fx=magic(scene,()=>0,()=>{},()=>{}),wide=0
+ let analysisView=false,portrait=false,trial,object,model=-1,isMob=false,clock=0,angle=0,tilt=.08,distance=1,spell=0,elapsed=10,drag,fx=magic(scene,()=>0,()=>{},()=>{}),wide=0
  function reset(){
   panel.classList.remove('museum')
   if(!object)return
@@ -36,8 +36,9 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   for(let i=0;i<6;i++)fx.update(10)
  }
  function present(monster,i){
+  const retain=object&&!isMob&&!monster&&portrait
   reset()
-  portrait=false
+  if(!retain){portrait=false;analysisView=false}
   isMob=monster;model=(i+16)%16
   const j=model,roster=monster?species:names
   object=monster?mob(j):makeHero(j);object.rotation.y=monster?0:Math.PI
@@ -45,7 +46,8 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   const bb=new T.Box3().setFromObject(object)
   const size=bb.getSize(new T.Vector3())
   if(monster)object.scale.setScalar(Math.min(1.92/size.y,2.65/size.x,1.6))
-  clock=0;elapsed=10;wide=0;angle=.14;tilt=.09;distance=1
+  clock=0;elapsed=10;wide=0
+  if(!retain){angle=.14;tilt=.09;distance=1}
   const matches=enemies.filter(e=>e.kind===j).sort((a,b)=>a.level-b.level)
   if(monster){
    const {kind,reach,windup}=matches[0]
@@ -67,10 +69,28 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   if(!monster){
    const views=document.createElement('div')
    views.className='modelViews'
-   for(const [i,title] of ['正面','侧面','背面','面部'].entries()){
+   const hair=object.getObjectByName('head').children.find(o=>o.isMesh&&o.name==='head')
+   const updateView=()=>{
+    if(hair)hair.visible=!analysisView
+    const toggle=views.querySelector('[data-hair]')
+    if(toggle){
+     toggle.textContent=analysisView?'显示发型':'隐藏发型'
+     toggle.setAttribute('aria-pressed',String(analysisView))
+    }
+   }
+   for(const [i,title] of ['正面','侧面','背面','面部','隐藏发型'].entries()){
     const b=document.createElement('button')
     b.textContent=title
+    if(i===4)b.dataset.hair=''
     b.onclick=()=>{
+     if(i===4){
+      analysisView=!analysisView
+      if(!portrait){portrait=true;distance=.245;angle=0;tilt=.025}
+      updateView()
+      return
+     }
+     analysisView=false
+     updateView()
      portrait=i===3
      angle=[0,Math.PI*.5,Math.PI,.19][i]
      tilt=portrait?.05:.01
@@ -79,6 +99,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
     views.appendChild(b)
    }
    panel.appendChild(views)
+   updateView()
   }
   const lens=panel.querySelector('.lens')
   lens.onpointerdown=e=>{drag=[e.clientX,e.clientY];lens.setPointerCapture(e.pointerId)}
@@ -92,6 +113,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
  }
  function play(k){
   if(isMob&&k!==0&&(model<14||k!==1))return
+  if(analysisView)panel.querySelector('[data-hair]')?.click()
   if(portrait){portrait=false;distance=1}
   spell=k;elapsed=0
   if(isMob){
@@ -135,6 +157,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   cam.lookAt(center);cam.updateProjectionMatrix()
   cam.projectionMatrix.elements[8]=narrow?0:.25;cam.projectionMatrix.elements[9]=narrow?-.24:0
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+  scene.userData.portrait=portrait
   renderer.render(scene,cam)
  }
  return {present,reset,key,draw}

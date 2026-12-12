@@ -1,3 +1,6 @@
+import {causeway,deck} from './causeway.js'
+import {pavilion} from './pavilion.js'
+import {grove} from './grove.js'
 import {landmarks} from './landmarks.js'
 import {market} from './market.js'
 import {boats} from './boats.js'
@@ -10,7 +13,7 @@ export const clamp=(x,a=0,b=1)=>min(b,max(a,x))
 function smooth(a,b,v){const f=clamp((v-a)/(b-a));return f*f*(3-2*f)}
 let seed=7433
 const r=()=> (seed=seed*16807%2147483647)/2147483647
-export const spots=[['风铃坡',0,36],['云栖镇',-6,-14],['观潮岬',15,13],['琥珀林',-49,12],['眠星遗迹',-59,-50],['白帆湾',-21,74]]
+export const spots=[['风铃坡',0,36],['云栖镇',-6,-14],['观潮岬',15,13],['琥珀林',-49,12],['眠星遗迹',-59,-50],['白帆湾',-21,74],['栖霞阁',15.7,31]]
 export const road=z=> -6+smooth(-4,33,z)*6+2.8*sin((z-36)*.175)*smooth(-4,16,z)
 const gauss=(x,z,w,d=w)=>exp(-((x/w)**2+(z/d)**2))
 export function ground(x,z){
@@ -24,6 +27,8 @@ export function ground(x,z){
  y+=(8.9-y)*smooth(15,5,hypot(x-16,z-7))
  y+=(9-y)*smooth(17,8,hypot(x+58,z+54))
  y+=smooth(28,14,hypot(x,z-36))*(12.2+2.3*sin((z-32)*.117)+.5*sin(x*.42)*sin(z*.28)-y)
+ const apron=smooth(11.5,14.15,x)*smooth(22,16,x)*smooth(4.8,2.45,abs(z-31))
+ y+=(12.15-.72*max(0,x-15.36)-y)*apron
  return y
 }
 function trail(x,z){return min(abs(x-road(z))+max(0,abs(z-17)-53),abs(z+18)+max(0,abs(x+13)-14),hypot(x+6,z+17)*.35)}
@@ -116,7 +121,7 @@ export async function world(scene,cpu){
  }
  let land=new T.Mesh(g,mat);land.receiveShadow=true;land.name='Terrain';scene.add(land)
  function plant(x,z,s,k){trees.push([x,z,s,k]);obstacles.push([x,z,.36*s,.36*s,4*s,0,true])}
- for(let p of [[-7.4,34,1.31,0],[10.1,30,.88,1],[-11,25,1.35,1],[5.2,13,.83,0],[-9,6,1,3],[-18,2,1.28,0],[0,-3,1.07,2],[-12,-17,.95,3],[-23,-16,1,2],[-1,-25,1,2]])plant(...p)
+ for(let p of [[-7.4,34,1.31,0],[9.8,25.5,.88,1],[-11,25,1.35,1],[5.2,13,.83,0],[-9,6,1,3],[-18,2,1.28,0],[0,-3,1.07,2],[-12,-17,.95,3],[-23,-16,1,2],[-1,-25,1,2]])plant(...p)
  for(let i=0;i<(cpu?300:570);i++){
    let x=-100+r()*134,z=-77+r()*173,s=.65+r()*.95
    if(ground(x,z)<2||trail(x,z)<4||blocked(x,z,-50,2.5)||hypot(x,z-36)<13||hypot(x+10,z+18)<23||x>-17&&z>0&&z<34)continue
@@ -147,19 +152,21 @@ export async function world(scene,cpu){
  const reserved=[[-58,-53,2.6],[-56,-51,1.2],[17,11,1.25],[-48,10,1.4],[-56,-48,1.65],[-46.87,11.88,1.5],[-43,12,1.6],[-19,72,1.65],[-49,12,1.4],[-1.9,32.2,.75]]
  for(let list of [trees,rocks,grass])for(let i=list.length-1;i>=0;i--){
    let [x,z,scale]=list[i],radius=(list===trees?.48:list===rocks?.98:0)*scale
-   if(reserved.some(([a,b,r])=>hypot(x-a,z-b)<radius+r)){
+   if(x>12-radius&&x<36+radius&&abs(z-31)<3.26+radius||reserved.some(([a,b,r])=>hypot(x-a,z-b)<radius+r)){
      if(list!==grass){let j=obstacles.findIndex(o=>o[0]===x&&o[1]===z);if(j>=0)obstacles.splice(j,1)}
      list.splice(i,1)
    }
  }
  for(let [x,z,w,h] of [[-56,-51,.49,2.4],[17,11,.61,2.55],[-48,10,.75,3.3]])obstacles.push([x,z,w,w,h,0,true])
+ causeway(scene,cpu,ground,obstacles);pavilion(scene,cpu)
  const wind=flora(scene,ground,trees,rocks,grass)
  // Use the same triangle and barycentric coordinates as the rendered ground.
  function floorY(x,z){
     const X=clamp((x+160)*n/320,0,n-.0001),Z=clamp((z+160)*n/320,0,n-.0001)
     const i=Math.floor(X),j=Math.floor(Z),u=X-i,v=Z-j,k=j*(n+1)+i
     let a=g.attributes.position
-    return u+v<=1?a.getY(k)*(1-u-v)+a.getY(k+1)*u+a.getY(k+n+1)*v:a.getY(k+n+2)*(u+v-1)+a.getY(k+1)*(1-v)+a.getY(k+n+1)*(1-u)
+    const landY=u+v<=1?a.getY(k)*(1-u-v)+a.getY(k+1)*u+a.getY(k+n+1)*v:a.getY(k+n+2)*(u+v-1)+a.getY(k+1)*(1-v)+a.getY(k+n+1)*(1-u)
+    return max(landY,deck(x,z))
  }
 
  // Eroded limestone peaks form a ring beyond the traversable coast.
@@ -237,8 +244,9 @@ export async function world(scene,cpu){
     let wing=new T.BufferGeometry();wing.setAttribute('position',new T.Float32BufferAttribute([0,0,-.17,s*.36,.14,0,0,0,.19,s*.36,.14,0,s*.72,0,.21,0,0,.19],3));o.add(new T.Mesh(wing,new T.MeshBasicMaterial({side:T.DoubleSide,color:0xfff8e6})))
   }
  }
+ const rustle=grove(scene,cpu,ground)
  return {blocked,floorY,huts,trees,update(t){
-   monuments(t);sail(t);wave(t);wind(t);for(let b of mills)if(b)b.rotation.z=t*.33
+   rustle(t);monuments(t);sail(t);wave(t);wind(t);for(let b of mills)if(b)b.rotation.z=t*.33
    birds.forEach((o,i)=>{let u=t*.17+i*.44;o.position.set(12+23*sin(u),17+i*.7+sin(t+i),-18+cos(u)*17+i*.7);o.rotation.y=u-PI/2;o.children.forEach((b,k)=>b.rotation.z=(k-.5)*sin(t*4+i))})
  }}
 }

@@ -99,7 +99,7 @@ export function boats(scene,ground,cpu){
   mesh.name='Coastal cutter'
   return mesh
  }
- let anchors=[[31,-16,.92,.26,0x117b89],[40,37,.79,-.54,0xb34239],[53,3,.53,.2,0x1f5486],[65,61,.87,-.82,0xc25836]]
+ let anchors=[[31,-16,.92,.26,0x117b89],[39,51,.79,-.54,0xb34239],[53,3,.53,.2,0x1f5486],[65,61,.87,-.82,0xc25836]]
  const boats=anchors.map(([x,z,size,yaw,paint])=>{
    while(ground(x,z)>-1.1&&x<62)x++
    let ship=cutter(paint);ship.scale.setScalar(size);ship.position.set(x,0,z);scene.add(ship)
