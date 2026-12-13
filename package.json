@@ -1,12 +1,12 @@
 {
   "name": "windbell-coast",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "node scripts/verify.mjs",
-    "test": "node check.mjs && node check-battle.mjs && node check-expedition.mjs",
+    "test": "node check.mjs && node check-battle.mjs && node check-expedition.mjs && node check-resonance.mjs && node check-combos.mjs && node check-attunement.mjs && node check-ring.mjs",
     "start": "node scripts/serve.mjs"
   }
 }

@@ -18,7 +18,7 @@ export const spots=[['风铃坡',0,36],['云栖镇',-6,-14],['观潮岬',15,13],
 export const road=z=> -6+smooth(-4,33,z)*6+2.8*sin((z-36)*.175)*smooth(-4,16,z)
 const gauss=(x,z,w,d=w)=>exp(-((x/w)**2+(z/d)**2))
 export function ground(x,z){
- if(x*x+z*z>130*130)return outside(x,z)
+ if(x>92||x*x+z*z>130*130)return outside(x,z)
  return mainland(x,z)
 }
 function mainland(x,z){
@@ -186,7 +186,7 @@ export async function world(scene,cpu){
   const cliffs=new T.MeshLambertMaterial({vertexColors:true})
   function outcrop(x,z,w,h,angle,kind){
    if(horizon(x,z,w*1.24)){
-    const k=433/hypot(x,z);x*=k;z*=k
+    const k=744/hypot(x,z);x*=k;z*=k
    }
    const crag=kind===0,coast=kind===2
    const m=new T.BufferGeometry(),ps=[],cs=[],ids=[]
@@ -249,7 +249,7 @@ export async function world(scene,cpu){
   }
   for(let a of [[73,-36,16,15],[80,-24,8,8],[78,-57,6,8],[91,44,13,12],[82,37,7,6],[111,4,19,14],[102,-6,8,7]])outcrop(...a,1.1,2)
  }
- for(let o of scene.children)if((o.isMesh||o.isGroup)&&o.name!=="Windmill")o.userData.fixed=true;const sail=boats(scene,ground,cpu),monuments=landmarks(scene,ground,cpu),birds=[]
+ for(let o of scene.children)if((o.isMesh||o.isGroup)&&o.name!=="Windmill"&&!o.userData.animatedLandscape)o.userData.fixed=true;const sail=boats(scene,ground,cpu),monuments=landmarks(scene,ground,cpu),birds=[]
  for(let i=0;i<11;i++){
   let o=new T.Group();scene.add(o);birds.push(o)
   for(let s of [-1,1]){

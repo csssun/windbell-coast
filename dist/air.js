@@ -67,9 +67,9 @@ uniform float time;
 varying vec3 world;
 varying vec4 mirrored;
 float depthAt(vec2 p){
-  vec2 uv=p*(768./(768.*769.))+.5;
+  vec2 uv=p*(1./1281.)+.5;
   float coast=max(abs(p.x),abs(p.y));
-  return mix(texture2D(bathy,uv).r*16.-1.,15.,smoothstep(379.,383.,coast));
+  return mix(texture2D(bathy,uv).r*16.-1.,15.,smoothstep(635.,639.,coast));
 }
 float hash(vec2 p){
   vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -218,11 +218,11 @@ export function atmosphere(scene,camera,renderer,height,cpu){
   sky.renderOrder=9000
   scene.add(sky)
 
-  const data=new Uint8Array(769*769)
-  for(let z=0;z<769;z++)for(let x=0;x<769;x++){
-    data[z*769+x]=Math.round(T.MathUtils.clamp((1-height(x-384,z-384))*255/16,0,255))
+  const data=new Uint8Array(1281*1281)
+  for(let z=0;z<1281;z++)for(let x=0;x<1281;x++){
+    data[z*1281+x]=Math.round(T.MathUtils.clamp((1-height(x-640,z-640))*255/16,0,255))
   }
-  const bathy=new T.DataTexture(data,769,769,T.RedFormat)
+  const bathy=new T.DataTexture(data,1281,1281,T.RedFormat)
   bathy.minFilter=bathy.magFilter=T.LinearFilter
   bathy.needsUpdate=true
   const target=new T.WebGLRenderTarget(640,360)
@@ -237,10 +237,10 @@ export function atmosphere(scene,camera,renderer,height,cpu){
     target.setSize(width,Math.round(Math.min(800,width/ratio)))
   }
   const reflectedVP=new T.Matrix4()
-  const surface=new T.PlaneGeometry(856,856,472,472)
+  const surface=new T.PlaneGeometry(1510,1510,472,472)
   surface.rotateX(-Math.PI/2)
   const pos=surface.attributes.position
-  const spread=v=>v+Math.sign(v)*Math.max(Math.abs(v)-375,0)**2*.28
+  const spread=v=>v+Math.sign(v)*Math.max(Math.abs(v)-650,0)**2*.28
   for(let i=0;i<pos.count;i++)pos.setXYZ(i,spread(pos.getX(i)),0,spread(pos.getZ(i)))
   const sea=new T.Mesh(surface,new T.ShaderMaterial({
     uniforms:{time,sun,bathy:{value:bathy},mirror:{value:target.texture},reflectedVP:{value:reflectedVP}},

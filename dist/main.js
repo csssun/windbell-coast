@@ -1,3 +1,12 @@
+import {waystations,passBoxes} from './roads.js'
+import {newEnemies,newBoxes} from './provinces.js'
+import {createBattle,effects,marks,suggest} from './combos.js'
+import {comboEffects} from './combo-effects.js'
+import {training} from './training.js'
+import {initTraining,raiseTalent,forgeCharm,wearCharm,talentFactor,cooldownFactor} from './attunement.js'
+import {ringBoxes,ringEnemies} from './ring.js'
+import {atlas} from './atlas.js'
+import {elements,colors,combination,regionMaterial,materials,sources,destinations,initialize,lootMaterial,upgrade} from './resonance.js'
 import * as T from 'three'
 import {world,ground,clamp,spots,road} from './land.js'
 import {makeHero} from './hero.js'
@@ -69,7 +78,8 @@ const pic=i=>'background-image:url(faces'+(i>>2||'')+'.webp);background-position
 const face=i=>'<i class="face" style="'+pic(i)+'"></i>'
 const rarity=i=>i<6?'S':i<12?'SR':'SSR'
 const lv=i=>data.levels[i],maximum=i=>900+lv(i)*100,boost=i=>1+(lv(i)-1)*.13+(i>=12?.22:i>=6?.1:0)
-const cost=i=>lv(i)*45+35
+initialize(data)
+initTraining(data)
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const assets=new Map([[id,hero]]),hp=names.map((_,i)=>maximum(i)),cool=names.map(()=>[0,0,0,0])
 let keys={},padX=0,padY=0,state='',selection=id,dy=0,airborne=false,run=0,casting=0,cutTime=0,shake=0,lastDamage=-5,near=null,ac,timer,prev=0,frames=0,fps=0,since=0
@@ -95,12 +105,14 @@ function ready(x,z,rad=.5){
  }
  return new V(x,ground(x,z),z)
 }
-const boxes=[[2.1,31.7,0],[-9,-17,1],[10,7,1],[-18,19,0],[-48,8,2],[-57,-58,2],[-20,75,1],[6,48,0],[-33,-12,1],[-44,47,0],[-4,-43,2],[-68,32,1],[-84,-8,2],[-16,56,0],[-32,2,0],[-8,-6,0],[-23,-29,1],[-34,78,2],[-57,-227,0],[-1,-206,1],[26,-267,1],[-90,-252,2],[-26,-301,2],[-67,-190,1],[-279,17,0],[-223,38,1],[-196,-23,1],[-312,-8,2],[-248,-57,2],[-289,54,1],[-45,267,0],[11,288,1],[38,227,1],[-78,242,2],[-14,193,2],[-55,304,1]].map(([x,z,type],i)=>{
+const boxes=[[2.1,31.7,0],[-9,-17,1],[10,7,1],[-18,19,0],[-48,8,2],[-57,-58,2],[-20,75,1],[6,48,0],[-33,-12,1],[-44,47,0],[-4,-43,2],[-68,32,1],[-84,-8,2],[-16,56,0],[-32,2,0],[-8,-6,0],[-23,-29,1],[-34,78,2],[-57,-227,0],[-1,-206,1],[26,-267,1],[-90,-252,2],[-26,-301,2],[-67,-190,1],[-279,17,0],[-223,38,1],[-196,-23,1],[-312,-8,2],[-248,-57,2],[-289,54,1],[-45,267,0],[11,288,1],[38,227,1],[-78,242,2],[-14,193,2],[-55,304,1],...ringBoxes,...newBoxes,...passBoxes].map(([x,z,type],i)=>{
  let o=chest(type);o.position.copy(ready(x,z,.85));o.rotation.y=sin(i*6)*.65-.26;o.userData.cpuShadow=true;scene.add(o)
  return {o,i,type,p:o.position,open:+data.looted.includes(i)}
 })
+// Tag by the appended block, without renumbering any older save.
+waystations.forEach((pass,i)=>boxes[boxes.length-passBoxes.length+i].pass=pass)
 const species=['风灵','焰灵','守夜星灵','金钳潮蟹','铃伞菇','霜尾狐','夜翼蝠','流光水母','琥珀岩卫','翡翠甲虫','燃灯蛾','白棘山羊','蓝环章鱼','星盘机偶','霜冠鹿王','赤曜翼龙']
-const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5],[-15,40,9,3],[9,44,10,4],[4,-2,11,7],[-33,72,12,9],[-67,-37,13,13],[-66,-10,14,22],[-36,-58,15,28],[-45,41,11,10],[-68,26,9,8],[-27,-42,13,12],[-3,70,12,8],[-46,-24,10,11],[2,-222,5,6],[-61,-275,11,10],[-6,-279,14,16],[-72,-210,0,7],[13,-257,13,12],[-220,22,1,10],[-283,-31,8,13],[-228,-35,15,22],[-294,34,10,9],[-209,-13,13,15],[14,272,4,12],[-49,219,9,15],[6,215,12,24],[-60,284,7,11],[25,237,6,18]].map(([x,z,kind,level],i)=>{
+const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50,9,8,9],[-58,-49,2,15],[-51,-47,6,11],[-58,-38,8,12],[-45,-10,5,8],[-22,69,3,4],[-33,52,7,6],[-21,82,7,13],[-16,59,3,3],[-3,-39,6,10],[-77,13,1,9],[-79,30,8,16],[-32,4,0,5],[-15,40,9,3],[9,44,10,4],[4,-2,11,7],[-33,72,12,9],[-67,-37,13,13],[-66,-10,14,22],[-36,-58,15,28],[-45,41,11,10],[-68,26,9,8],[-27,-42,13,12],[-3,70,12,8],[-46,-24,10,11],[2,-222,5,6],[-61,-275,11,10],[-6,-279,14,16],[-72,-210,0,7],[13,-257,13,12],[-220,22,1,10],[-283,-31,8,13],[-228,-35,15,22],[-294,34,10,9],[-209,-13,13,15],[14,272,4,12],[-49,219,9,15],[6,215,12,24],[-60,284,7,11],[25,237,6,18],...ringEnemies,...newEnemies].map(([x,z,kind,level],i)=>{
  const type=level>=13?2:level>=7?1:0
  const speed=[2.3,2.1,1.9,1.8,1.55,3.6,3.1,1.65,1.32,1.92,1.7,2.38,1.6,1.63,2.52,2.1][kind]
  const reach=[5.6,7,5.7,4.8,8,7.3,7][kind-9]??(kind===7?4.6:kind===8?3.1:kind===2?3.6:2)
@@ -110,7 +122,7 @@ const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50
  let bar=document.createElement('span');$('#bars').append(bar);bar.hidden=true
  let maxHP=round((225+level*40)*[1,1.23,1.7][type]*(kind>=14?1.43:kind===8?1.17:1))
  let tint=['#fffde9','#ffbd76','#ff8883'][type]
- bar.innerHTML='<b style="color:'+tint+'">'+['普通','精英','首领'][type]+' · Lv.'+level+'</b>　'+species[kind]+'<span class="hp"><i></i></span>'
+ bar.innerHTML='<b style="color:'+tint+'">'+['普通','精英','首领'][type]+' · Lv.'+level+'</b>　'+species[kind]+' <strong></strong><span class="hp"><i></i></span>'
  const e={o,home,i,type,kind,level,speed,reach,windup,scale,bar,hp:maxHP,maxHP,p:o.position,rest:0,attack:0,hurt:0,dead:0}
  e.fx=warning(scene,land.floorY,e)
  return e
@@ -136,34 +148,56 @@ function anchor(el,p,y){
  el.hidden=q.z>1||q.z<0||abs(q.x)>1||abs(q.y)>1
  if(!el.hidden){el.style.left=(q.x+1)*50+'%';el.style.top=(1-q.y)*50+'%'}
 }
-function float(text,p,y=1.7){
- let s=document.createElement('b');s.textContent=text;s.className='damage';$('#bars').append(s);anchor(s,p,y);setTimeout(()=>s.remove(),850)
+function float(text,p,y=1.7,color){
+ let s=document.createElement('b');s.textContent=text;s.className='damage';if(color)s.style.color=color;$('#bars').append(s);anchor(s,p,y);setTimeout(()=>s.remove(),850)
 }
 function heal(n,who=id){hp[who]=min(maximum(who),hp[who]+n)}
-function hit(x,z,r,dmg,caster=id){
- let ok=false
- for(let e of enemies)if(e.hp>0&&hypot(x-e.p.x,z-e.p.z)<r+.54){
-  ok=true;let n=round(dmg*boost(caster));e.hp-=n;e.hurt=.28;float(n,e.p,e.type===2?2.5:1.6);shake=max(shake,.038)
-  if(e.hp<=0){
+const pulses=comboEffects(scene)
+const battle=createBattle(enemies,{
+ maximum,heal,
+ power(caster,slot,reaction){
+  const mastery=slot===3?1:1+.1*data.mastery[caster]
+  return boost(caster)*mastery*talentFactor(data,caster,slot,reaction)
+ },
+ onDamage(e,n,caster,element,label,secondary){
+  shake=max(shake,.038)
+  float((label?label+' · ':'')+n,e.p,(e.type===2?2.5:1.6)+(secondary?.65:0),colors[element])
+ },
+ onReaction(e,name,effect,element,links){
+  if(e.frozen>t)e.fx.root.visible=false
+  pulses.show(e.p,colors[element]||colors.冰,effect,links)
+  chime(880,.21)
+ },
+ onDefeat(e){
     e.attack=0;e.fx.root.visible=false;e.o.visible=false;e.bar.hidden=true;e.dead=34+e.type*10;data.kills++
     let exp=48+12*e.level+45*e.type,money=70+10*e.level+50*e.type;data.xp+=exp;data.money+=money;reward()
-    if(e.type===2&&!lv(5)){data.levels[5]=1;hp[5]=maximum(5);note('新伙伴 · 森织 加入了旅队')}else note('星晶 +'+money+'　阅历 +'+exp)
-    let next=adv.story.kill(e);if(next)note(next)
+    const drops=lootMaterial(data,e),next=adv.story.kill(e)
+    let message=next||'星晶 +'+money+'　阅历 +'+exp
+    if(e.type===2&&!lv(5)){data.levels[5]=1;hp[5]=maximum(5);message='新伙伴 · 森织 加入了旅队'}
+    note(message+'　'+drops)
     save();wallet()
-  }
  }
- return ok
+})
+function hit(x,z,r,dmg,caster=id,slot=3){
+ return battle.hit(x,z,r,dmg,caster,slot,t)
 }
 const magicFX=magic(scene,land.floorY,hit,heal)
+function targetEnemy(){
+ let target,least=14
+ const fx=-sin(yaw),fz=-cos(yaw)
+ for(const e of enemies){
+  if(e.hp<=0)continue
+  const d=dist(pos,e.p)
+  if(d<least&&(d<4||(e.p.x-pos.x)*fx+(e.p.z-pos.z)*fz>.18*d)){target=e;least=d}
+ }
+ return target
+}
 function cast(k){
  if(adv.room>=0||state||cutTime>0||cool[id][k]>0||casting>.23)return
- let aim=new V(-sin(yaw),0,-cos(yaw)),least=14
- for(let e of enemies){
-  let d=dist(pos,e.p),dir=e.p.clone().sub(pos).setY(0).normalize()
-  if(e.hp>0&&d<least&&(d<4||dir.dot(new V(-sin(yaw),0,-cos(yaw)))>.18)){aim.copy(dir);least=d}
- }
+ const target=targetEnemy()
+ const aim=target?target.p.clone().sub(pos).setY(0).normalize():new V(-sin(yaw),0,-cos(yaw))
  hero.rotation.y=atan2(-aim.x,-aim.z);casting=.44;slot=k
- cool[id][k]=k===3?.38:skills[id][k].cd
+ cool[id][k]=(k===3?.38:skills[id][k].cd)*cooldownFactor(data,id,k)
  let f=240+id*16
  chime(f,.28);chime(f*1.5,.3,.06)
  const source=pos.clone(),caster=id,release=()=>{magicFX.cast(caster,k,source,aim);if(k===2){surge=2.35;shake=.17;chime(82,.95,0,.22)}}
@@ -186,7 +220,7 @@ function walk(p,dx,dz,monster=false){
     if(!adv.wall(x,z))p[axis]+=delta
     continue
   }
-  if(y<.13||hypot(x,z)>372||land.blocked(x,z,p.y,.39)||y-p.y>.33)continue
+  if(y<.13||hypot(x,z)>690||land.blocked(x,z,p.y,.39)||y-p.y>.33)continue
   if(boxes.some(b=>abs(x-b.p.x)<.91&&abs(z-b.p.z)<.65))continue
   if(enemies.some(e=>e.hp>0&&e.p!==p&&hypot(x-e.p.x,z-e.p.z)<e.scale*.48+.31&&hypot(x-e.p.x,z-e.p.z)<dist(p,e.p)))continue
   if(monster&&hypot(x-pos.x,z-pos.z)<.84&&hypot(x-pos.x,z-pos.z)<dist(p,pos))continue
@@ -195,16 +229,21 @@ function walk(p,dx,dz,monster=false){
  }
 }
 function encounter(dt){
+ pulses.update(dt)
  for(let e of enemies){
+  if(e.burn)battle.tick(e,t)
   if(e.hp<=0){
    if((e.dead-=dt)<=0){e.hp=e.maxHP;e.o.visible=true;e.p.copy(e.home);e.rest=.85}
    continue
   }
   let d=dist(pos,e.p);e.rest-=dt;e.hurt=max(0,e.hurt-dt)
   if(d>92&&e.attack<=0){e.bar.hidden=true;continue}
-  if(e.attack<=0&&d<11&&dist(e.home,pos)<20){
+  const pace=e.speed*(e.slow>t?.38:1)
+  if(e.frozen>t){
+    e.fx.root.visible=false
+  }else if(e.attack<=0&&d<11&&dist(e.home,pos)<20){
     let a=atan2(pos.x-e.p.x,pos.z-e.p.z);e.o.rotation.y=a
-    if(d>e.reach*.78&&e.attack<=0)walk(e.p,sin(a)*dt*e.speed,cos(a)*dt*e.speed,true)
+    if(d>e.reach*.78&&e.attack<=0)walk(e.p,sin(a)*dt*pace,cos(a)*dt*pace,true)
     if(d<=e.reach&&e.rest<=0&&abs(pos.y-e.p.y)<3.4){
       e.attack=e.windup;e.rest=e.windup+(e.kind>=14&&e.hp<e.maxHP/2?.88:1.52);e.fx.begin(pos)
     }
@@ -213,12 +252,18 @@ function encounter(dt){
    let prev=e.attack;e.attack=max(0,e.attack-dt)
    e.fx.update(walk)
    if(prev>.21&&e.attack<=.21&&e.fx.hits(pos)){
-    let n=38+5*e.level+18*e.type;hp[id]-=n;lastDamage=t;shake=.1;chime(112,.29);float('−'+n,pos)
+    const raw=38+5*e.level+18*e.type,n=battle.absorb(raw,t)
+    if(raw>n)float('抵挡 '+(raw-n),pos,2.45,colors.岩)
+    if(n){hp[id]-=n;lastDamage=t;shake=.1;chime(112,.29);float('−'+n,pos)}
     if(hp[id]<=0){hp[id]=maximum(id);travel(0);note('已在风铃坡苏醒')}
    }
   }
   if(d<47)e.o.userData.animate(t+e.i, e.attack?1-e.attack/e.windup:0,e.hurt/.28)
-  if(d<14){anchor(e.bar,e.p,e.scale*1.98);e.bar.querySelector('i').style.width=e.hp/e.maxHP*100+'%'}else e.bar.hidden=true
+  if(d<14){
+   const mark=e.bar.querySelector('strong')
+   const label=marks(e,t)
+   if(label!==mark.textContent){mark.textContent=label;mark.style.color=(e.until>t&&colors[e.aura])||'#ffdb94'}
+   anchor(e.bar,e.p,e.scale*1.98);e.bar.querySelector('i').style.width=e.hp/e.maxHP*100+'%'}else e.bar.hidden=true
  }
 }
 function openChest(){
@@ -226,8 +271,14 @@ function openChest(){
  let b=near;data.looted.push(b.i)
  let m=[160,320,640][b.type],xp=[100,200,400][b.type]
  data.money+=m;data.xp+=xp
- if(data.looted.length===3&&!lv(4)){data.levels[4]=1;hp[4]=maximum(4);note('新伙伴 · 曜姬　星晶 +'+m+'　阅历 +'+xp)}
- else note('获得星晶 × '+m+'　阅历 × '+xp)
+ let summary='星晶 +'+m+'　阅历 +'+xp
+ if(b.pass){
+  const items=[b.pass.from,b.pass.to].map(regionMaterial)
+  for(const j of items)data.stock[j]++
+  summary+='　'+items.map(j=>materials[j]+' +1').join('　')
+ }
+ if(data.looted.length===3&&!lv(4)){data.levels[4]=1;hp[4]=maximum(4);summary='曜姬加入旅队　'+summary}
+ note(summary)
  save();reward();wallet();near=null;$('#open').hidden=true
 }
 function loot(dt){
@@ -283,107 +334,8 @@ function step(dt){
  let diff=lookAt?atan2(pos.x-lookAt.x,pos.z-lookAt.z)-theta:0
  hero.userData.animate(animTime,run,casting?1-casting/.44:0,airborne,{speed:actual,vy:dy,slope,turn:(theta-lastAng)/max(.001,dt),slot,idle,look:atan2(sin(diff),cos(diff)),gesture:0})
 }
-const mini=$('#map canvas'),chart=document.createElement('canvas')
-const regions=[['四境全图',-115,3,768],['风铃海岸',-22,5,224],['霜冠雪原',-30,-244,224],['赤砂王庭',-252,0,224],['萤梦泽',-18,250,224]]
-const regionOf=(x,z)=>z<-121?2:z>124?4:x<-133?3:1
-let atlasRegion=1
-const atlasPins=[]
-const mapLeft=-392,mapTop=-400
-chart.width=1120;chart.height=1600
-function cartography(){
- const g=chart.getContext('2d'),img=g.createImageData(chart.width,chart.height)
- const colors=[[44,125,166],[118,171,99],[177,210,222],[203,144,85],[86,163,137]]
- for(let y=0;y<chart.height;y+=2)for(let u=0;u<chart.width;u+=2){
-   const x=mapLeft+u/2,z=mapTop+y/2,k=regionOf(x,z)
-   const h=ground(x,z),shore=h<1.4&&h>=0
-   const c=shore?[239,214,161]:colors[h<0?0:k]
-   const l=h<0?clamp(1.24+h*.064,.74,1.24):clamp(.91+(ground(x-.8,z-.8)-h)*.16+h*.006,.57,1.32)
-   for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
-     const j=((y+dy)*chart.width+u+dx)*4
-     img.data[j]=c[0]*l;img.data[j+1]=c[1]*l;img.data[j+2]=c[2]*l;img.data[j+3]=255
-   }
- }
- g.putImageData(img,0,0)
- g.scale(2,2);g.translate(-mapLeft,-mapTop)
- g.strokeStyle='#dbc696';g.lineWidth=4;g.beginPath()
- g.moveTo(-30,-68);g.lineTo(-30,-162)
- g.moveTo(-93,0);g.lineTo(-170,0)
- g.moveTo(-18,93);g.lineTo(-18,168);g.stroke()
- for(let [x,z,s] of land.trees){g.fillStyle='#37745c88';g.beginPath();g.arc(x,z,s*1.7,0,2*PI);g.fill()}
- g.strokeStyle='#e7d8a3';g.lineWidth=2.5;g.beginPath()
- for(let z=-34;z<=70;z++)g.lineTo(road(z),z)
- g.moveTo(-27,-18);g.lineTo(1,-18);g.stroke()
- // The sea stair and quay rise above the bathymetric map.
- g.fillStyle='#dac693';g.fillRect(15,28.64,23,4.72);g.fillRect(38,21,20,20)
- g.fillStyle='#346677';g.fillRect(42,25,12,12);g.fillRect(40,22,16,2.7)
- g.fillStyle='#a34432';g.fillRect(44,27,8,8)
- g.fillStyle='#f6b633';g.beginPath();g.arc(54,38,3.75,0,2*PI);g.fill()
- for(let [x,z] of land.huts){g.fillStyle='#f5ddb2';g.fillRect(x-2.8,z-2.8,5.6,5.6);g.fillStyle='#b07557';g.fillRect(x-2.1,z-2.1,4.2,4.2)}
-}
-cartography()
-function mapPos(){return adv.room>=0?adv.locations.get('d'+adv.room).out:pos}
-function drawMap(el,big=false){
- const pos=mapPos(),overview=big&&!atlasRegion
- const [,mx,mz,span]=regions[atlasRegion]
- const w=el.width,g=el.getContext('2d'),s=big?w/span:4.35,cx=big?mx:pos.x,cz=big?mz:pos.z
- const ox=w/2-cx*s,oz=w/2-cz*s
- g.save();g.fillStyle='#215d7b';g.fillRect(0,0,w,w);g.translate(ox,oz)
- g.drawImage(chart,mapLeft*s,mapTop*s,chart.width*s/2,chart.height*s/2)
- g.lineWidth=3;g.strokeStyle='#244660'
- if(big)atlasPins.length=0
- function pin(name,x,z,n,dx,dz){
-   const px=x*s,pz=z*s,tx=px+dx,ty=pz+dz
-   g.save()
-   g.fillStyle='#fffbdf';g.beginPath();g.arc(px,pz,9,0,PI*2);g.fill();g.stroke()
-   g.fillStyle='#34beed';g.beginPath();g.arc(px,pz,5,0,PI*2);g.fill()
-   if(big){
-     g.font='bold '+(overview?32:25)+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
-     g.fillStyle='white';g.lineWidth=7;g.lineJoin='round';g.strokeText(name,tx,ty);g.fillText(name,tx,ty)
-     atlasPins.push({n,x:px+ox,z:pz+oz,tx:tx+ox,tz:ty+oz,r:g.measureText(name).width/2+7})
-   }
-   g.restore()
- }
- if(overview){
-   for(let i=1;i<regions.length;i++){
-     const [name,x,z]=regions[i]
-     pin(name,x,z,i,0,-44)
-   }
- }else{
-   for(let b of boxes)if(!data.looted.includes(b.i)){
-     g.save();g.translate(b.p.x*s,b.p.z*s);g.rotate(PI/4);g.fillStyle=['#ffe189','#d7f6ff','#fdc0ff'][b.type];g.fillRect(-5,-5,10,10);g.strokeRect(-5,-5,10,10);g.restore()
-   }
-   for(let e of enemies)if(e.hp>0&&(!big||e.type===2)){g.fillStyle='#eb6355';g.beginPath();g.arc(e.p.x*s,e.p.z*s,5,0,PI*2);g.fill()}
-   adv.symbols(g,s,big)
-   const offsets=[[-48,32],[48,-36],[61,-16],[-50,-31],[0,-36],[0,35],[70,5]]
-   spots.forEach(([name,x,z],i)=>{
-     if(!big||regionOf(x,z)===atlasRegion)pin(name,x,z,i,...(offsets[i]||[0,-36]))
-   })
- }
- g.translate(pos.x*s,pos.z*s);g.rotate(-yaw)
- if(overview)g.scale(.72,.72)
- g.beginPath();g.moveTo(0,-25);g.lineTo(16,16);g.lineTo(0,10);g.lineTo(-16,16);g.closePath()
- g.strokeStyle='white';g.lineWidth=6;g.stroke();g.fillStyle='#11579f';g.fill();g.restore()
-}
-function atlasPanel(){
- const here=mapPos(),overview=atlasRegion===0
- const tabs=regions.map(([name],i)=>action('region',name,i,i===atlasRegion?'active':'')).join('')
- const list=spots.map(([name,x,z],n)=>!overview&&regionOf(x,z)!==atlasRegion?'':action('travel',(data.visits.includes(n)?'✦ ':'◇ ')+name+'<small>'+round(hypot(here.x-x,here.z-z))+' m</small>',n)).join('')
- const doors=atlasRegion===1?'<div class="destinations">'+['风笛旅店','潮汐藏书馆','青瓷工坊'].map((v,j)=>action('doorway',v,j)).join('')+'</div>':''
- return '<div class="atlasTabs">'+tabs+'</div><div class="split atlas"><canvas width="720" height="720" id="chart" aria-label="'+regions[atlasRegion][0]+'"></canvas><div><h2>地标传送</h2><p>'+(overview?'点地图上的区域放大，或选择地标直接传送。':'点击地标或下方名称传送。金色星标指向任务目标。')+'</p><div class="atlasList">'+list+'</div>'+doors+(overview?'':'<p>◆ 宝箱　<span style="color:#ff8173">●</span> 首领　<span style="color:#5be9ff">●</span> 地标</p>')+'</div></div>'
-}
-function bindAtlas(){
- const el=$('#chart')
- drawMap(el,true)
- el.onclick=e=>{
-   const r=el.getBoundingClientRect(),x=(e.clientX-r.left)*el.width/r.width,z=(e.clientY-r.top)*el.height/r.height
-   const pin=atlasPins.find(a=>hypot(a.x-x,a.z-z)<20||abs(x-a.tx)<a.r&&abs(z-a.tz)<20)
-   if(pin)act(atlasRegion?'travel':'region',pin.n)
-   else if(!atlasRegion){
-     const region=atlasPins.find(a=>hypot(a.x-x,a.z-z)<96)
-     if(region)act('region',region.n)
-   }
- }
-}
+const mini=$('#map canvas')
+const mapView=atlas({ground,road,land,spots,data,adv,boxes,enemies,species,position:pos,heading:()=>yaw})
 function doorstep(i){
  if(state==='journal')adv.story.track(adv.page)
  if(adv.room>=0)changeRoom(-1)
@@ -407,26 +359,34 @@ const key=(s)=>'<kbd>'+s+'</kbd>'
 function refresh(){
  document.body.style.setProperty('--accent',tints[id])
  $('nav').innerHTML='<span class="wallet"></span>'+[['eye','试演与魔物图鉴 V'],['journal','任务日志 L'],['heroes','角色 C'],['star','祈星 G'],['bag','背包 B'],['gear','设置与操作 H']].map(([k,l])=>'<button aria-label="'+l+'" data-do="'+k+'">'+icon(k)+'</button>').join('')
- $('#team').innerHTML=data.team.map((i,n)=>'<button class="member '+(i===id?'current':'')+'" data-do="switch" data-n="'+i+'"><span>'+names[i]+'</span>'+face(i)+key(n+1)+'</button>').join('')
+ $('#team').innerHTML=data.team.map((i,n)=>'<button class="member '+(i===id?'current':'')+'" data-do="switch" data-n="'+i+'"><span>'+elements[i]+' · '+names[i]+'</span>'+face(i)+key(n+1)+'</button>').join('')
  $('#life')?.remove()
- $('#hud').insertAdjacentHTML('beforeend','<section id="life"><div><b>'+names[id]+'　Lv. '+lv(id)+'</b><small></small></div><span class="hp"><i></i></span></section>')
+ $('#hud').insertAdjacentHTML('beforeend','<section id="life"><output id="combo"></output><div><b>'+names[id]+'　Lv. '+lv(id)+'</b><small></small></div><span class="hp"><i></i></span></section>')
  $('#controls').innerHTML=['wing','wind','nova','strike'].map((k,n)=>'<button class="skill" data-do="cast" data-n="'+n+'" title="'+(skills[id][n]?.name||'普通攻击')+'">'+icon(k)+'<em></em>'+key('ERQJ'[n])+'</button>').join('')
  $('footer').innerHTML=key('W A S D')+' 移动　'+key('Shift')+' 疾跑　'+key('空格')+' 跳跃　移动鼠标转向　'+key('Esc')+' 释放鼠标'
- $('#jump').innerHTML=icon('jump');wallet();drawMap(mini)
+ $('#jump').innerHTML=icon('jump');wallet();mapView.mini(mini)
 }
 function status(){
+ const hint=adv.room===-1&&suggest(targetEnemy(),t,id,data.team,cool)
+ const guard=battle.shield(t),combo=$('#combo')
+ const advice=(guard?'护盾 '+guard+'　':'')+(hint?hint.text:'')
+ if(combo.textContent!==advice){
+  combo.textContent=advice
+  combo.style.color=colors[hint?.element]||colors.岩
+ }
  let text=round(hp[id])+' / '+maximum(id)
  if($('#life small').textContent!==text){$('#life small').textContent=text;$('#life i').style.width=hp[id]/maximum(id)*100+'%'}
  document.querySelectorAll('.skill em').forEach((e,k)=>{let s=cool[id][k]>.01?(k===3?'':cool[id][k].toFixed(1)):'';if(e.textContent!==s)e.textContent=s})
  let place=0,least=Infinity
  spots.forEach(([,x,z],i)=>{let d=hypot(pos.x-x,pos.z-z);if(d<least){place=i;least=d}})
  let label=adv.name||spots[place][0]
+ if(adv.room<0&&least>30)label=waystations.find(w=>hypot(pos.x-w.x,pos.z-w.z)<31)?.name||label
  if($('#place').textContent!==label)$('#place').textContent=label
  if(adv.room<0&&least<8&&!data.visits.includes(place)){data.visits.push(place);data.money+=160;note('发现 '+label+'　星晶 +160');wallet();save()}
  let q=adv.summary()
  let task=q[0]+'<small>'+q[1]+'</small>'
  if($('#quest').dataset.label!==task){$('#quest').innerHTML=icon('quest')+'<div><b>'+task+'</b></div>';$('#quest').dataset.label=task}
- drawMap(mini)
+ mapView.mini(mini)
 }
 let panel=$('#panel')
 const gallery=showcase(renderer,panel,names,species,tints,enemies,spots,lv,rarity)
@@ -437,30 +397,52 @@ function inspect(beast,i){
 function close(){if(state==="inspect")gallery.reset();adv.clear();panel.hidden=true;panel.innerHTML='';state='';$('#hud').style.visibility='';keys={};padX=padY=0}
 function action(k,label,n='',cls='',disabled=false){return '<button class="pill '+cls+'" data-do="'+k+'" data-n="'+n+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 function card(i,a='',extra=''){
- return '<button class="card '+rarity(i)+(lv(i)?'':' locked')+(selection===i?' chosen':'')+'" data-do="'+a+'" data-n="'+i+'">'+face(i)+'<b>'+rarity(i)+'</b><span>'+names[i]+' '+extra+'</span></button>'
+ return '<button class="card '+rarity(i)+(lv(i)?'':' locked')+(selection===i?' chosen':'')+'" data-do="'+a+'" data-n="'+i+'">'+face(i)+'<b>'+rarity(i)+'</b><span>'+elements[i]+' · '+names[i]+' '+extra+'</span></button>'
+}
+let trainingTab=0
+function updateTraining(focus=false){
+ const top=panel.querySelector('.heroes')?.scrollTop||0
+ show('heroes')
+ const sheet=panel.querySelector('.heroes')
+ sheet.style.animation='none'
+ sheet.scrollTop=top
+ if(focus&&innerWidth<=700)sheet.querySelector('.detail').scrollIntoView({block:'start'})
+}
+function guide(i){
+ const a=elements[i],used=new Set()
+ const pairs=Object.keys(colors).filter(b=>b!==a).map(b=>{
+  const [name,factor,effect]=combination(a,b)
+  if(effect)used.add(effect)
+  return '<span style="color:'+colors[b]+'">'+b+' · '+name+' ×'+factor+(effect?' '+effect:'')+'</span>'
+ })
+ const notes=[...used].map(effect=>'<p><b>'+effect+'</b>　'+effects[effect]+'</p>').join('')
+ return '<details class="reactions"><summary>'+a+'系连携 · 查看搭配</summary><p>技能附着 6 秒。换人以异系技能命中，消耗附着并增伤。J 普攻保留附着。生命条上方会提示可用连招。</p><div>'+pairs.join('')+'</div>'+notes+'</details>'
 }
 let viewPage=null
 function show(k){
  if(state==='inspect')gallery.reset()
  $('#toast').style.opacity=0;unlockView();adv.clear();state=k;keys={};padX=padY=0;panel.hidden=false;$('#hud').style.visibility='hidden'
- let body='',title={journal:'任务日志',heroes:'旅队图鉴',bag:'旅行背包',star:'星海祈愿',gear:'设置与操作',map:'四境舆图',results:'星辰回响'}[k]
+ let body='',title={journal:'任务日志',heroes:'旅队图鉴',bag:'旅行背包',star:'星海祈愿',gear:'设置与操作',map:'十二境舆图',results:'星辰回响'}[k]
  let i=selection
  if(k==='journal'){body=adv.log(viewPage??adv.story.s.track);viewPage=null}
  else if(k==='heroes'){
-  body='<div class="split roster"><div class="cards">'+names.map((_,j)=>card(j,'select',lv(j)?'Lv.'+lv(j):'')).join('')+'</div><section class="detail"><aside style="'+pic(i)+'"></aside><h2>'+names[i]+'　<small>'+rarity(i)+(lv(i)?'　Lv.'+lv(i):'　未获得')+'</small></h2><p>生命 '+maximum(i)+'　伤害倍率 '+boost(i).toFixed(2)+'×</p>'+skills[i].map((s,n)=>'<div class="spell">'+key('ERQ'[n])+' <b>'+s.name+'</b>　'+s.cd+' 秒<p>'+s.desc+'</p></div>').join('')+action('preview','◇　模型与技能试演',i)+'<p>阅历　'+data.xp+'</p><div class="row">'+(lv(i)?action('equip',id===i?'当前出战':data.team.includes(i)?'切换出战':'替换'+names[id],i,'',id===i)+action('level',lv(i)>=50?'已满级':'升级 · '+cost(i),i,'gold',lv(i)>=50):action('star','前往祈星','','gold'))+'</div></section></div>'
+  const name={hero:names[i],rarity:rarity(i),active:id,lead:names[id]}
+  const detail=training({data,i,tab:trainingTab,name,skills:skills[i],health:maximum(i),boost:boost(i),action,guide,portrait:pic(i)})
+  body='<div class="split roster"><div class="cards">'+names.map((_,j)=>card(j,'select',lv(j)?'Lv.'+lv(j):'')).join('')+'</div><section class="detail">'+detail+'</section></div>'
  }else if(k==='star'){
   body='<div class="banner"><div class="portrait" style="'+pic(14)+'"></div><article><small>常驻星池　✦　16 位旅人</small><h1>群星赴约</h1><p>星光越过云海，远行者应召而来。</p><h3>再祈愿 '+(20-data.pity)+' 次必得 SSR</h3><p>SSR 5%　SR 25%　S 70%<br>SSR 仅可通过祈星获得。每次获得 SSR 后重新计数。<br>重复角色转为 100 / 200 / 400 阅历。</p><div class="row">'+action('pull','祈愿一次　✦ 160',1)+action('pull','祈愿十次　✦ 1600',10,'gold')+'</div></article></div>'
  }else if(k==='bag'){
-   body='<div class="inventory">'+[['crystal','星晶',data.money,'打开宝箱、发现地标或击败星灵获得，用于祈星。'],['star','阅历',data.xp,'探索、战斗和重复祈愿时获得，用于角色升级。'],['heroes','同行旅人',data.levels.filter(Boolean).length+' / 16','在旅队图鉴选择已获得的旅人加入小队。'],['bag','海岸宝箱',data.looted.length+' / '+boxes.length,'铜纹、银辉与星耀宝箱可获得不同数量的星晶。']].map(([a,b,c,d])=>'<div>'+icon(a)+'<h2>'+b+'　'+c+'</h2><p>'+d+'</p></div>').join('')+'</div><div class="row">'+action('heroes','角色升级')+action('star','前往祈星','','gold')+'</div>'
+   body='<div class="inventory">'+[['crystal','星晶',data.money,'打开宝箱、发现地标或击败星灵获得，用于祈星。'],['star','阅历',data.xp,'探索、战斗和重复祈愿时获得，用于角色升级。'],['heroes','同行旅人',data.levels.filter(Boolean).length+' / 16','在旅队图鉴选择已获得的旅人加入小队。'],['bag','探索宝箱',data.looted.length+' / '+boxes.length,'铜纹、银辉与星耀宝箱可获得不同数量的星晶。']].map(([a,b,c,d])=>'<div>'+icon(a)+'<h2>'+b+'　'+c+'</h2><p>'+d+'</p></div>').join('')+'</div><div class="row">'+action('heroes','角色培养')+action('star','前往祈星','','gold')+'</div>'
+   body+='<h2>养成材料</h2><p>击败产地魔物获得 1 / 2 / 3 份，首领额外掉落星核。点击前往产地。</p><div class="supplies">'+materials.map((m,j)=>action('travel',m+' ×'+data.stock[j]+' · '+sources[j]+' ↗',destinations[j])).join('')+'</div>'
  }else if(k==='map'){
-   body=atlasPanel()
+   body=mapView.panel()
  }else if(k==='gear'){
    body='<div class="split help"><div><h2>操作指南</h2>'+[['W A S D','移动'],['Shift / 空格','疾跑 / 跳跃'],['移动鼠标 / 滚轮','转动镜头 / 缩放，触屏拖动'],['单击场景 / Esc','锁定视角跟随 / 释放鼠标'],['左键 / J','普通攻击，长按 J 连击'],['E / R / Q','两种战技 / 奥义'],['1 – 4 / F','切换角色 / 交谈、进门、调查或开箱'],['L','任务日志与追踪'],['V','魔物图鉴与旅人试演'],['M / C / G / B','地图 / 角色 / 祈星 / 背包'],['Esc / H','关闭 / 设置']].map(([a,b])=>'<p>'+key(a)+'　'+b+'</p>').join('')+'</div><div><h2>游戏设置</h2>'+action('sound','音效　'+(data.sound?'开启':'关闭'))+action('cinema','奥义动画　'+(data.cinema?'开启':'关闭'))+(cpu?'':action('quality','画质　'+(data.quality?'精细':'流畅')))+action('home','返回风铃坡')+'<p>当前进度自动保存在此浏览器。</p><p class="tech">'+(cpu?'软件渲染 · 兼容模式':'WebGL 2')+'　'+fps+' FPS<br>画面三角形　'+renderer.info.render.triangles.toLocaleString()+'</p></div></div>'
  }else if(k==='results'){
    body='<div class="result '+(drawn.length===1?'single':'')+'">'+drawn.map(([j,fresh],n)=>'<div style="animation-delay:'+n*.06+'s">'+card(j,'select')+'<p>'+(fresh?'新伙伴':'阅历 +'+(j<6?100:j<12?200:400))+'</p></div>').join('')+'</div><div class="row">'+action('star','返回星池')+action('heroes','查看旅队','','gold')+'</div>'
  }
  panel.innerHTML='<div class="sheet '+k+'"><header><h2>✦　'+title+'</h2><span class="wallet"></span><button id="exit" data-do="close" aria-label="关闭">×</button></header>'+body+'</div>'
- if(k==='map')bindAtlas()
+ if(k==='map')mapView.bind()
  wallet()
 }
 let drawn=[]
@@ -498,19 +480,27 @@ function act(k,n){
    close();wallet();reward();if(msg)note(msg);return
   }
   case 'switch':return showHero(n)
-  case 'select':selection=n;return show('heroes')
+  case 'select':
+   if(state!=='heroes')trainingTab=0
+   selection=n;return updateTraining(true)
+  case 'training':trainingTab=n;return updateTraining()
+  case 'talent':case 'forge':case 'wear':{
+   const change={talent:raiseTalent,forge:forgeCharm,wear:wearCharm}[k]
+   if(!change(data,selection,n))return
+   save();reward();return updateTraining()
+  }
   case 'equip':if(!lv(n))return;if(!data.team.includes(n))data.team[data.team.indexOf(id)]=n;showHero(n);save();return close()
-  case 'level':if(!lv(n)||lv(n)>=50)return
-  if(data.xp<cost(n)){note('阅历不足，探索或战斗可获得阅历');return}
-  data.xp-=cost(n);data.levels[n]++;hp[n]=maximum(n);save();refresh();reward();return show('heroes')
+  case 'master':case 'level':
+   if(!upgrade(data,n,k==='master'))return
+   if(k==='level')hp[n]=maximum(n)
+   save();refresh();reward();return updateTraining()
   case 'travel':return travel(n)
   case 'home':return travel(0)
   case 'pull':return pull(n)
   case 'open':return use()
   case 'cinema':case 'sound':case 'quality':data[k]=+!data[k];save();resize();return show('gear')
-  case 'heroes':selection=id;return show(k)
-  case 'region':atlasRegion=n;return show('map')
-  case 'map':atlasRegion=regionOf(mapPos().x,mapPos().z);return show(k)
+  case 'heroes':selection=id;trainingTab=0;return show(k)
+  case 'map':return show(k)
   case 'star':case 'bag':case 'gear':return show(k)
  }
 }

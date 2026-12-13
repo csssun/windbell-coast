@@ -1,3 +1,4 @@
+import {stations} from './provinces.js'
 import {regions,regionOf,wardens,chapters,devices} from './errands.js'
 // A step is committed only by a conversation choice, a site interaction, or
 // the combat event named in the step. All completed steps persist by index.
@@ -46,13 +47,20 @@ export const tales=[
  ]}
 ]
 people.push(...wardens)
-places.push('栖霞阁',...regions.map(v=>v[0]),...regions.map(v=>v[3]))
+places.push('栖霞阁',...regions.slice(0,3).map(v=>v[0]),...regions.slice(0,3).map(v=>v[3]))
+for(const [name,,,post] of regions.slice(3))places.push(name,post)
 relics.push(...devices)
 for(let r=0;r<regions.length;r++){
- localities['n'+(6+r*2)]=7+r
- localities['n'+(7+r*2)]=10+r
- for(let j=0;j<3;j++)localities['l'+(3+r*3+j)]=7+r
- localities['hunt'+r]=7+r
+ const base=r<3?7+r:13+2*(r-3)
+ localities['n'+(6+r*2)]=base
+ localities['n'+(7+r*2)]=r<3?10+r:base+1
+ // Pick the closer landing in the three new provinces.
+ for(let j=0;j<3;j++){
+  const site=stations[r-8]
+  const distance=k=>Math.hypot(site[j+4][0]-site[k][0],site[j+4][1]-site[k][1])
+  localities['l'+(3+r*3+j)]=site&&distance(1)<distance(0)?base+1:base
+ }
+ localities['hunt'+r]=base
 }
 tales[0].main=true
 tales.push(...chapters)
@@ -61,8 +69,14 @@ export function chronicle(data,save){
  // Extend old save files in-place. Never reorder or reissue old rewards.
  s.steps??=[]
  for(let i=0;i<tales.length;i++)s.steps[i]??=0
- s.hunts??=[0,0,0]
+ s.hunts??=[]
+ for(let r=0;r<regions.length;r++)s.hunts[r]??=0
  s.forest??=0
+ // Save by quest and step, so two investigations can share a landmark.
+ s.surveys??={}
+ s.answers??={}
+ const stamp=(i,j=s.steps[i])=>i+':'+j
+ const record=(i,j)=>s.surveys[stamp(i,j)]??[]
  const current=i=>tales[i]?.steps[s.steps[i]]
  const done=i=>!current(i)
  const locked=i=>tales[i]?.after!=null&&!done(tales[i].after)
@@ -77,27 +91,67 @@ export function chronicle(data,save){
   return c==='chests'?[Math.min(data.looted.length,3),3]:c==='forest'?[s.forest,2]:[0,0]
  }
  function can(i){let [v,n]=count(i);return !locked(i)&&!!current(i)&&v>=n}
+ function pending(i=s.track){
+  const part=current(i)?.[5]
+  return part?.sites?.filter(([k])=>!record(i).includes(k))??[]
+ }
+ function detail(i,key){
+  const step=current(i)
+  if(!step)return null
+  if(step[5]?.sites)return pending(i).find(([k])=>k===key)
+  return step[0]===key?step:null
+ }
+ function solved(i){return !!s.answers[stamp(i)]}
+ function solve(i,key,answer){
+  const puzzle=detail(i,key)?.[5]
+  if(!can(i)||!puzzle?.question||puzzle.answer!==answer||solved(i))return false
+  s.answers[stamp(i)]=true
+  save();return true
+ }
  function route(i=s.track){
   let step=current(i)
   if(!step||locked(i))return null
   if(!can(i))return step[4]==='chests'?'treasure':step[4]
+  if(step[5]?.sites){
+   const targets=pending(i)
+   return targets.find(([key])=>s.pin===key)?.[0]??targets[0]?.[0]
+  }
   return step[0]
  }
  function goal(i=s.track){
   if(locked(i))return '先完成「'+tales[tales[i].after].title+'」'
   let [v,n]=count(i)
   if(!current(i))return '已完成'
+  const group=current(i)[5]
+  if(group?.sites){
+   const dest=detail(i,route(i))
+   return (group.need===1?'任选 · ':record(i).length+'/'+group.need+' · ')+dest[1]
+  }
   if(current(i)[4]?.startsWith('hunt')&&v===n)return current(i)[1].split('，再')[1]
   return current(i)[1]+(n?'　'+v+'/'+n:'')
  }
  function entries(key){
-  return tales.map((q,i)=>i).filter(i=>current(i)?.[0]===key&&can(i)).sort((a,b)=>(a===s.track?-1:b===s.track?1:a-b))
+  return tales.map((q,i)=>i).filter(i=>detail(i,key)&&can(i)).sort((a,b)=>(a===s.track?-1:b===s.track?1:a-b))
  }
- function track(i){if(done(i)||locked(i))return;s.track=i;save()}
+ function track(i,key){
+  if(done(i)||locked(i))return
+  if(s.track!==i)s.pin=null
+  if(key&&pending(i).some(([k])=>k===key))s.pin=key
+  s.track=i;save()
+ }
  function advance(i,key){
   let q=tales[i]
-  if(!q||current(i)?.[0]!==key||!can(i))return ''
-  s.steps[i]++;s.track=i
+  if(!q||!detail(i,key)||!can(i))return ''
+  const part=current(i)[5]
+  if(part?.question&&!solved(i))return ''
+  s.track=i;s.pin=null
+  if(part?.sites){
+   const visited=s.surveys[stamp(i)]??=[]
+   visited.push(key)
+   if(visited.length<part.need){save();return goal(i)}
+  }
+  delete s.answers[stamp(i)]
+  s.steps[i]++
   let res=goal(i)
   if(done(i)){
    data.money+=q.money;data.xp+=q.xp
@@ -122,5 +176,5 @@ export function chronicle(data,save){
    }
   }
  }
- return {s,current,can,done,locked,route,entries,goal,advance,track,kill}
+ return {s,current,record,pending,detail,solve,solved,can,done,locked,route,entries,goal,advance,track,kill}
 }

@@ -342,7 +342,7 @@ export function magic(scene,height,deal,restore){
   },free(){scene.remove(m);mat.dispose();if(geo.userData.castLocal)geo.dispose();if(count)m.dispose()}});
  }
  function cast(id,slot,origin,dir){
-  const hit=(x,z,r,power)=>deal(x,z,r,power,id),heal=n=>restore(n,id)
+  const hit=(x,z,r,power)=>deal(x,z,r,power,id,slot),heal=n=>restore(n,id)
   const C=colors[id],A=accents[id],ult=slot===2;
   const front=dir.clone().setY(0).normalize(),right=new V(-front.z,0,front.x);
   function at(f,s=0){let pos=origin.clone().addScaledVector(front,f).addScaledVector(right,s);pos.y=height(pos.x,pos.z)+.12;return pos}

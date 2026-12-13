@@ -12,7 +12,8 @@ const uniforms=[
 ]
 function travelerNPC(makeNPC,i){
  if(i<6)return makeNPC(i)
- const [base,before,after,hair,dye]=uniforms[i-6]
+ const [base,before,coat,hair,dye]=uniforms[(i-6)%uniforms.length]
+ const after=[0xa43c21,0xee8c32,0x732a33,0x413441,0x634daa,0xac7fc2,0x408a73,0xc09636,0x147a92,0xd35468,0x46784b,0x90723e,0x36748c,0xc67c23,0x5259ad,0x987bb5][i-12]??coat
  const actor=makeNPC(base)
  const pairs=[[before,after],[hair,dye]].map(pair=>pair.map(x=>new T.Color(x)))
  actor.traverse(o=>{
@@ -23,7 +24,7 @@ function travelerNPC(makeNPC,i){
   }
  })
  actor.name=people[i][0]
- actor.scale.setScalar([.98,1.04,1.02,.94,.99,1.05][i-6])
+ actor.scale.setScalar([.98,1.04,1.02,.94,.99,1.05][(i-6)%uniforms.length])
  return actor
 }
 function instrument(scene,a,i,cpu){
@@ -32,8 +33,8 @@ function instrument(scene,a,i,cpu){
  scene.add(site);site.add(spindle)
  const r=Math.floor(i/3),kind=i%3
  const material=(color,metalness=.18)=>new T.MeshStandardMaterial({color,metalness,roughness:.54})
- const stone=material([0x526884,0x9d4720,0x17534c][r]),brass=material([0xa8dafa,0xe19c3e,0xb7d968][r],.4)
- const glow=new T.MeshBasicMaterial({color:[0x7bedff,0xffe17f,0x6affe0][r]})
+ const stone=material([0x526884,0x9d4720,0x17534c,0xa34221,0x462a3a,0x624393,0x477444,0x146781,0x366246,0x8c5830,0x354882][r]),brass=material([0xa8dafa,0xe19c3e,0xb7d968,0xffbd58,0xd78353,0xcbb1ff,0xffde86,0xff9982,0xcede7b,0xeac275,0xeddbac][r],.4)
+ const glow=new T.MeshBasicMaterial({color:[0x7bedff,0xffe17f,0x6affe0,0xffed92,0xff6122,0xaceaff,0xffffba,0x6cfff3,0xa7ffd4,0xffcf56,0x9dccff][r]})
  function mount(parent,g,m,y,x=0,z=0){
   let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=m!==glow;o.receiveShadow=true
   parent.add(o);return o
@@ -44,7 +45,38 @@ function instrument(scene,a,i,cpu){
  tier(.94,.51,.52,.11,stone);tier(1,.47,.5,.035,glow)
  const ring=(w,m)=>mount(spindle,new T.TorusGeometry(w,.033,6,cpu?16:36),m,0)
  const hoops=ring(.49,brass);hoops.rotation.z=PI/8
- if(kind===0){
+ if(r===8){
+  // Bamboo gauges • drinking cups, water threads and articulated pipes.
+  for(let j=-1;j<=1;j++){
+   const bamboo=mount(spindle,new T.CylinderGeometry(.074,.088,.81-j*.1,8),brass,0,.18*j)
+   bamboo.rotation.z=kind===2?.94:.18*j
+   mount(spindle,new T.OctahedronGeometry(.065),glow,.27*j,j*.21,.14)
+  }
+  if(kind===1)for(let j=-2;j<=2;j++)mount(spindle,new T.BoxGeometry(.75,.022,.04),glow,j*.135,.02,.12)
+ }else if(r===9){
+  if(kind===0){
+   for(let j=0;j<8;j++){
+    const a=j*PI/4
+    mount(spindle,new T.BoxGeometry(.12,.32,.34),brass,.39*cos(a),.39*sin(a)).rotation.z=-a
+   }
+   ring(.21,glow)
+  }else if(kind===1){
+   mount(spindle,new T.BoxGeometry(1.06,.06,.06),brass,.21)
+   for(let j of [-1,1]){
+    mount(spindle,new T.CylinderGeometry(.012,.012,.47,5),glow,0,j*.4)
+    mount(spindle,new T.CylinderGeometry(.18,.08,.09,8),brass,-.24,j*.4)
+   }
+  }else{
+   mount(spindle,new T.BoxGeometry(.39,1.16,.22),stone,0)
+   for(let j=-3;j<=3;j++)mount(spindle,new T.BoxGeometry(j%2?.17:.31,.026,.24),glow,j*.13)
+  }
+ }else if(r===10){
+  ring(.37,glow).rotation.x=.65
+  ring(.61,brass).rotation.y=1.12
+  mount(spindle,new T.IcosahedronGeometry(.14),glow,0)
+  if(kind===0)mount(spindle,new T.CylinderGeometry(.16,.09,1.22,10),brass,0).rotation.z=-.99
+  if(kind===2)mount(spindle,new T.BoxGeometry(.046,.49,.05),glow,.23).rotation.z=.29
+ }else if(kind===0){
   ring(.35,glow).rotation.y=PI/2
   mount(spindle,new T.OctahedronGeometry(.19),glow,0).scale.y=1.45
  }else if(kind===1){
@@ -62,7 +94,7 @@ function instrument(scene,a,i,cpu){
   for(let s of [-1,1])mount(site,new T.ConeGeometry(.15,.69,5),brass,1.24,s*.5).rotation.z=-s*.23
  }else if(r===1){
   for(let k=0;k<8;k++)mount(spindle,new T.ConeGeometry(.083,.19,4),brass,.55*cos(k*PI/4),.55*sin(k*PI/4)).rotation.z=-k*PI/4
- }else for(let k=0;k<7;k++){
+ }else if(r<8)for(let k=0;k<7;k++){
   const theta=k*2*PI/7,leaf=mount(site,new T.OctahedronGeometry(.155),brass,1.04,.47*sin(theta),.47*cos(theta))
   leaf.rotation.order='YXZ';leaf.rotation.y=theta;leaf.rotation.x=.81;leaf.scale.y=2.43
  }
@@ -192,17 +224,39 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
   let labels={d:'进入',n:'交谈 · ',l:'调查',x:''}
   return labels[a.key[0]]+a.title
  }
+ // Speech normally advances its first button. Let a focused option or a
+ // numbered answer take precedence, even when the player has no pointer.
+ window.addEventListener('keydown',e=>{
+  if(!focus||$('#speech').hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  const digit=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)
+  const button=digit?$('#speech [data-answer="'+(Number(digit[1])-1)+'"]'):
+   ['KeyF','Enter','Space'].includes(e.code)&&$('#speech button:focus')
+  if(!button)return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(!e.repeat)button.click()
+ },true)
  function dialogue(a,i=-1){
   focus=a;chosen=i
   let n=+a.key.slice(1),who=a.obj?people[n]:[a.title,'调查',['铜盘上刻着星座的名字，镜筒朝着北方。','蓝色晶体发出低沉的回响。','微风吹过金铃，铃下是一层细砂。'][n]??relics[n][3]]
-  let choices=story.entries(a.key),current=i>=0?story.current(i):null
+  let choices=story.entries(a.key),current=i>=0?story.detail(i,a.key):null
   const pending=tales.findIndex((_,j)=>!story.locked(j)&&story.current(j)?.[0]===a.key&&!story.can(j))
   let say=current?.[2]??(pending>=0?'还差一点，等你回来再聊吧。'+story.goal(pending):who[2])
   if(!current&&choices.length&&a.obj&&n<6)say=['风里有封信，等了好久，才等到你。','欢迎来到风笛旅店。要喝碗热汤，还是有信要交给我？','这边请，小心别碰倒那架星盘。','来看看这批新出窑的瓷器吧。','再过两次潮水，我又要出航了。','轻一点，别惊了树上的雀儿。'][n]
   let opts=current?action('commit',current[3],i,'gold'):choices.map(j=>action('topic',(tales[j].main?'主线':'支线')+' · '+tales[j].title,j,tales[j].main?'gold':'')).join('')
+  const puzzle=current?.[5]
+  if(puzzle?.question&&!story.solved(i)){
+   say=puzzle.question
+   opts=puzzle.choices.map((text,j)=>'<button class="pill" data-answer="'+j+'">'+(j+1)+' · '+text+'</button>').join('')
+  }
   if(!current&&a.key==='n1')opts+=action('rest','喝碗热汤')
   $('#speech').innerHTML='<article><h2>'+who[0]+' <small>　'+who[1]+'</small></h2><p>'+say+'</p><div class="row">'+opts+action('close',current?'稍后再来':'离开','','leave')+'</div></article>'
   $('#speech').hidden=false
+  for(const button of $('#speech').querySelectorAll('[data-answer]')){
+   button.onclick=()=>{
+    if(story.solve(i,a.key,+button.dataset.answer))dialogue(a,i)
+    else $('#speech p').textContent=puzzle.question+'　提示 · '+puzzle.hint
+   }
+  }
  }
  function open(a){
   let choices=story.entries(a.key)
@@ -227,6 +281,12 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
    if(['n1','n2','n3'].includes(r))return +r[1]-1
    return -1
  }
+ // Journal survey buttons select one of several open routes. The existing
+ // page action redraws the journal after this delegated handler sets the pin.
+ $('#panel').addEventListener('click',e=>{
+  const pin=e.target.closest('[data-pin]')
+  if(pin)story.track(+pin.dataset.n,pin.dataset.pin)
+ })
  function log(i=story.s.track){
   viewQuest=i
   let q=tales[i],n=story.s.steps[i],active=story.current(i),key=story.route(i),index=localities[key]??(key==='forest'?3:null)
@@ -237,7 +297,21 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
   }).join('')+'</div>'
   requestAnimationFrame(()=>$('.chapters .picked')?.scrollIntoView({inline:'nearest',block:'nearest'}))
   const destination=routeFor(i)
-  let list=q.steps.map(([target,label],j)=>'<li class="'+(j<n?'passed':j===n?'pending':'')+'">'+(j<n?'✓　':j===n?'✦　':'◇　')+(j===n?story.goal(i):label)+'</li>').join('')
+  let list=q.steps.map(([,label,,,,part],j)=>{
+   const state=j<n?'passed':j===n?'pending':''
+   const title=j===n&&!part?.sites?story.goal(i):label
+   let extra=''
+   if(part?.sites&&j<=n){
+    const marked=story.record(i,j)
+    const actions=part.sites.map(([k,name])=>{
+     if(marked.includes(k))return '<span class="passed">✓ '+name+'</span>'
+     if(j<n)return ''
+     return '<button class="pill '+(key===k?'gold':'')+'" data-do="page" data-n="'+i+'" data-pin="'+k+'">'+(key===k?'✦ ':'')+name+'</button>'
+    })
+    extra=(j===n?'　'+marked.length+'/'+part.need+(part.need>1?' · 顺序不限':' · 选择后保留结果'):'')+'<div class="row">'+actions.join('')+'</div>'
+   }
+   return '<li class="'+state+'">'+(j<n?'✓　':j===n?'✦　':'◇　')+title+extra+'</li>'
+  }).join('')
   let buttons=active?action('follow','追踪目标',i,'gold')+(destination>=0?action('doorway','前往'+shops[destination][0],destination):index!=null?action('guide','传送至'+places[index],index):action('map','查看地图')):''
   if(story.locked(i)){
    list='<li class="pending">'+story.goal(i)+'</li>'
@@ -253,9 +327,14 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  }
  function symbols(ctx,s,big){
   ctx.save()
+  const openSites=new Set(story.pending().map(([key])=>key))
   for(let a of locations.values()){
    if(a.inside!==-1)continue
    let x=a.p.x*s,y=a.p.z*s
+   if(openSites.has(a.key)){
+    ctx.strokeStyle='#ffce58';ctx.lineWidth=4
+    ctx.beginPath();ctx.arc(x,y,11,0,PI*2);ctx.stroke()
+   }
    ctx.beginPath();ctx.arc(x,y,a.key[0]==='d'?8:5,0,PI*2);ctx.fillStyle=a.key[0]==='d'?'#fff5dd':'#c6ffea';ctx.fill();ctx.strokeStyle='#22465b';ctx.lineWidth=2;ctx.stroke()
   }
   let target=relevant(story.s.track,true)
