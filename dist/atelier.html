@@ -1,0 +1,88 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴岚纪 · 旅人衣装室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193552;background:radial-gradient(ellipse at 60% 38%,#fffcf7,#dae6ef 78%);font:15px system-ui;overflow:hidden}canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+aside{position:fixed;left:3vw;top:5vh;bottom:5vh;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+h1{font:600 clamp(32px,4vw,66px) serif;letter-spacing:.16em;margin:18px 0 6px}
+small{letter-spacing:.24em}button,select{font:inherit;border:1px solid #40577545;background:#ffffff75;border-radius:7px;cursor:pointer;color:inherit;padding:10px 13px;pointer-events:auto}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}button[aria-pressed=true],button:hover,select{background:#183550;color:white}select{margin-top:19px}output{position:fixed;top:5vh;right:4vw}p{opacity:.72}
+@media(max-width:650px){aside{top:2vh;bottom:2vh}button,select{font-size:13px;padding:8px}h1{margin:5px 0}p{display:none}select{margin-top:6px}small{font-size:11px}}
+</style>
+<script type="importmap">{"imports":{"three":"./three.js","three/addons/utils/BufferGeometryUtils.js":"./BufferGeometryUtils.js"}}</script>
+<canvas></canvas><aside><header><small>晴岚纪　 /　 旅人衣装室</small><h1></h1><span id="subtitle"></span><br><select aria-label="角色"></select></header>
+<footer><p>拖动旋转　·　滚轮缩放　·　方向键换人</p>
+<nav id="mood" aria-label="表情"></nav><nav id="pose"></nav><nav id="lens"></nav></footer></aside><output></output>
+<script type="module">
+import * as T from 'three'
+import {makeHero} from './hero.js'
+import {software} from './cpu.js'
+const $=s=>document.querySelector(s),canvas=$('canvas'),info=$('output'),sel=$('select')
+const names="汐羽 烬川 星弥 凛夜 曜姬 森织 绯樱 玄汀 青萝 流焰 澜歌 晨央 霆霄 砾山 赤翎 幽衡".split(' '),themes="风铃鹤羽 熔火锻坊 紫夜星图 雪原信使 金翼日轮 林间织叶 春樱花祭 深海领航 青藤药囊 沙海流火 潮音贝纹 晨钟齿轮 霆光飞羽 千嶂石甲 丹羽流霞 幽月蚀影".split(' ')
+names.forEach((n,i)=>sel.add(new Option(String(i+1).padStart(2,'0')+'  '+n,i)))
+const options={antialias:true,alpha:true,preserveDrawingBuffer:true}
+const cpu=!canvas.getContext('webgl2',options)
+const scene=new T.Scene(),camera=cpu?new T.PerspectiveCamera(23,1,.1,30):new T.OrthographicCamera(-1,1,1,-1,.1,30)
+scene.userData.indoor=scene.userData.portrait=true
+const r=cpu?software(canvas):new T.WebGLRenderer({canvas,...options})
+r.setPixelRatio(Math.min(2,devicePixelRatio))
+scene.add(new T.HemisphereLight(0xfffbff,0xffeced,1.78))
+for(const [x,y,z,v] of [[-3,5,4,1.69],[3,2,-4,1.25]]){const l=new T.DirectionalLight(0xffffff,v);l.position.set(x,y,z);scene.add(l)}
+let hero,time=0,prev=0,yaw=0,turn=false,freeze=false,mode=0,zoom=1,view=0,id=0,request=0,held=null
+function size(){r.setSize(innerWidth,innerHeight);lens()}
+function lens(){
+ const aspect=innerWidth/innerHeight, mobile=aspect<1,half=[1.05,.242,.46][view]*zoom*(mobile?1.49:1)*(mode===2&&!view?Math.max(1,1/aspect):1)
+ const mid=[.9,1.53,1.01][view]*(hero?.scale.x||1)
+ const x=mobile?0:-.14*aspect*half
+ if(cpu){camera.aspect=aspect;camera.fov=2*Math.atan(half/5)*180/Math.PI}
+ else Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
+ camera.position.set(x,mid,5);camera.updateProjectionMatrix()
+}
+function controls(target,list,fn){
+ const a=list.map((s,i)=>{const b=document.createElement('button');b.textContent=s;$(target).appendChild(b);b.onclick=()=>{fn(i,b);lens()};return b})
+ return a
+}
+function mark(group,n){group.forEach((b,j)=>b.setAttribute('aria-pressed',j===n))}
+let mood=0
+function applyMood(){hero?.userData.setExpression(Number(mood===1),Number(mood===2))}
+const moods=controls('#mood',['自动表情','喜悦','专注'],i=>{mood=i;mark(moods,i);applyMood()})
+mark(moods,0)
+const poses=controls('#pose',['待机','跑动','施法','交谈'],i=>{mode=i;mark(poses,i);if(i===3)moods[0].click()})
+const lenses=controls('#lens',['全身','面部','衣装','旋转','暂停'],(i,b)=>{
+ if(i<3){view=i;zoom=1;mark(lenses.slice(0,3),i)}
+ if(i===3)b.setAttribute('aria-pressed',turn=!turn)
+ if(i===4){freeze=!freeze;b.textContent=freeze?'继续':'暂停'}
+})
+mark(poses,0);mark(lenses.slice(0,3),0)
+function release(root){
+ const assets=new Set()
+ root?.traverse(o=>{if(o.isMesh)for(const a of [o.geometry,o.material,o.material.map,o.skeleton])if(a)assets.add(a)})
+ assets.forEach(a=>a.dispose());root?.removeFromParent()
+}
+async function load(slot){
+ let key=++request;info.value='正在载入…';sel.value=slot
+ const h=makeHero(slot)
+ try{await h.userData.ready}catch(e){if(key!==request)return;info.value='载入失败，请检查模型路径';console.error(e);return}
+ if(key!==request){release(h);return}
+ release(hero);hero=h;scene.add(h);id=slot;applyMood()
+ $('h1').textContent=names[slot];$('#subtitle').textContent=themes[slot];info.value=''
+ lens();time=0;document.body.dataset.slot=slot
+}
+sel.onchange=()=>load(+sel.value)
+onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();load((id+(e.key==='ArrowRight'?1:15))%16)}}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);held=e.clientX}
+canvas.onpointermove=e=>{if(held!=null){yaw+=(e.clientX-held)*.011;held=e.clientX}}
+canvas.onlostpointercapture=()=>held=null
+canvas.onwheel=e=>{zoom=T.MathUtils.clamp(zoom*Math.exp(.001*e.deltaY),.54,2);lens()}
+function render(ms){
+ const dt=Math.min((ms-prev)/1000,.06);prev=ms
+ if(hero){
+   if(!freeze){time+=dt;if(turn&&held==null)yaw+=dt*.65
+    hero.userData.animate(time,mode===1?1:0,mode===2?Math.min(1,(time%2.2)/1.15)%1:0,false,{gesture:mode===3?1:0,speed:mode===1?9:0,slot:2})}
+   hero.rotation.y=Math.PI+yaw
+   r.render(scene,camera)
+ }
+ requestAnimationFrame(render)
+}
+const initial=Number(new URLSearchParams(location.search).get('slot'))
+onresize=size;size();load(Number.isInteger(initial)&&initial>=0&&initial<16?initial:0);requestAnimationFrame(render)
+</script></html>

@@ -6,7 +6,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "node scripts/verify.mjs",
-    "test": "node check.mjs && node check-battle.mjs && node check-expedition.mjs && node check-resonance.mjs && node check-combos.mjs && node check-attunement.mjs && node check-ring.mjs && node check-field.mjs && node check-signature.mjs",
+    "test": "node check.mjs && node check-battle.mjs && node check-expedition.mjs && node check-resonance.mjs && node check-combos.mjs && node check-attunement.mjs && node check-ring.mjs && node check-field.mjs && node check-signature.mjs && node scripts/check-travelers.mjs",
     "start": "node scripts/serve.mjs"
   }
 }

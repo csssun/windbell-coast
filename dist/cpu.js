@@ -46,6 +46,26 @@ export function software(canvas){
   return data
  }
  let fineDetail=false,width,height,buffer,shading,side,alpha,additive,writeDepth
+ // Only traveler meshes have a UV atlas here. A small shared cache avoids
+ // retaining the full decoded RGBA image of every visited texture.
+ let imageMap=null,uvMap=null
+ const maps=new Map()
+ function readTile(map){
+   const img=map?.image
+   if(!img)return null
+   if(maps.has(img))return maps.get(img)
+   const n=1024
+   let pixels
+   if(img.data&&img.data.length===4*n*n)pixels=img.data
+   else if(typeof document!=='undefined'){
+     const el=document.createElement('canvas');el.width=el.height=n
+     const brush=el.getContext('2d');brush.drawImage(img,0,0,n,n)
+     pixels=brush.getImageData(0,0,n,n).data
+   } else return null
+   if(maps.size>2)maps.delete(maps.keys().next().value)
+   maps.set(img,pixels)
+   return pixels
+ }
  function raster(i,j,k){
   const W=width,H=height,buf=buffer,dbuf=dst,wd=writeDepth,lit=shading,blend=alpha<1||additive
   const p=points,x=p[i],y=p[i+1],u=p[j],v=p[j+1],a=p[k],b=p[k+1]
@@ -77,6 +97,13 @@ export function software(canvas){
     if(wd)buf[offset]=d
     if(!lit)continue
     let r=red+l*dr+m*er,g=green+l*dg+m*eg,b=blue+l*db+m*eb
+    if(imageMap&&Math.max(i,j,k)<uvMap.count*6){
+     const t=(1-l-m)*z/d,fu=l*p[j+2]/d,fv=m*p[k+2]/d
+     const U=uvMap.getX(i/6)*t+uvMap.getX(j/6)*fu+uvMap.getX(k/6)*fv
+     const V=uvMap.getY(i/6)*t+uvMap.getY(j/6)*fu+uvMap.getY(k/6)*fv
+     const a=4*((Math.min(1023,Math.max(0,V*1024))|0)*1024+(Math.min(1023,Math.max(0,U*1024))|0))
+     r*=imageMap[a]/255;g*=imageMap[a+1]/255;b*=imageMap[a+2]/255
+    }
     if(blend){
      const before=dbuf[offset],mix=additive?1:1-alpha
      r=Math.min(255,r*alpha+(before&255)*mix)
@@ -106,11 +133,13 @@ export function software(canvas){
  }
  function draw(o,mat,matrix,idx,bake,start,end){
   const g=o.geometry,{a,c,n,ind,bend}=geometryCache.get(g),p=points,e=matrix.elements
+  uvMap=g.attributes.uv
+  imageMap=!bake&&o.isSkinnedMesh&&uvMap?readTile(mat.map):null
   const col=mat.color,icolor=o.instanceColor?.array,em=mat.emissive
   let cr=col?.r??1,cg=col?.g??1,cb=col?.b??1
   if(icolor){cr*=icolor[idx*3];cg*=icolor[idx*3+1];cb*=icolor[idx*3+2]}
   // Tiny radial polygons meet at the pupil. Culling them exposes the sclera.
-  fineDetail=!bake&&(o.name==='iris'||o.name==='eyelid'||o.name==='features'||o.name==='face'||o.name==='lips')
+  fineDetail=!bake&&(o.isSkinnedMesh||o.name==='iris'||o.name==='eyelid'||o.name==='features'||o.name==='face'||o.name==='lips')
   shading=!bake;width=bake?S:w;height=bake?S:h;buffer=bake?shadow:depth
   side=bake?2:mat.side;writeDepth=bake||mat.depthWrite;alpha=mat.opacity??1;additive=mat.blending===T.AdditiveBlending
   const needLight=n&&!mat.isMeshBasicMaterial,colors=mat.vertexColors&&c
@@ -200,6 +229,51 @@ export function software(canvas){
    raster(i,j,k)
   }
  }
+ // Skin the software-rendered traveler in mesh-local space. Reuse scratch
+ // arrays without overwriting the bind geometry or changing the WebGL path.
+ const palette=[],boneTransform=new T.Matrix4()
+ function deform(o,geo){
+  const {skinIndex:index,skinWeight:weight}=o.geometry.attributes
+  const {bones,boneInverses}=o.skeleton
+  for(let i=0;i<bones.length;i++){
+   const matrix=palette[i]??=new T.Matrix4()
+   boneTransform.multiplyMatrices(bones[i].matrixWorld,boneInverses[i])
+   matrix.multiplyMatrices(o.bindMatrixInverse,boneTransform).multiply(o.bindMatrix)
+  }
+  const src=geo.rest??=geo.a,ns=geo.restNormals??=geo.n
+  if(geo.a===src)geo.a=new Float32Array(src.length)
+  if(ns&&geo.n===ns)geo.n=new Float32Array(ns.length)
+  const dst=geo.a,dn=geo.n
+  for(let i=0,j=0;i<index.count;i++,j+=3){
+   let x=src[j],y=src[j+1],z=src[j+2]
+   if(o.morphTargetInfluences){
+     const targets=o.geometry.morphAttributes.position
+     for(let m=0;m<targets.length;m++){
+       const amount=o.morphTargetInfluences[m]
+       if(!amount)continue
+       const a=targets[m]
+       x+=amount*a.getX(i);y+=amount*a.getY(i);z+=amount*a.getZ(i)
+     }
+   }
+   const nx=ns?.[j],ny=ns?.[j+1],nz=ns?.[j+2]
+   let X=0,Y=0,Z=0,A=0,B=0,C=0
+   for(let k=0;k<4;k++){
+    const w=weight.getComponent(i,k)
+    if(!w)continue
+    const m=palette[index.getComponent(i,k)].elements
+    X+=w*(m[0]*x+m[4]*y+m[8]*z+m[12])
+    Y+=w*(m[1]*x+m[5]*y+m[9]*z+m[13])
+    Z+=w*(m[2]*x+m[6]*y+m[10]*z+m[14])
+    if(ns){
+     A+=w*(m[0]*nx+m[4]*ny+m[8]*nz)
+     B+=w*(m[1]*nx+m[5]*ny+m[9]*nz)
+     C+=w*(m[2]*nx+m[6]*ny+m[10]*nz)
+    }
+   }
+   dst[j]=X;dst[j+1]=Y;dst[j+2]=Z
+   if(ns){dn[j]=A;dn[j+1]=B;dn[j+2]=C}
+  }
+ }
  function paint(o,bake,limit){
   if(!o.isMesh||o.userData.water||!o.geometry.attributes.position)return
   if(bake){if(cast.has(o))return;cast.add(o)}
@@ -211,6 +285,7 @@ export function software(canvas){
    sphere.copy(g.boundingSphere).applyMatrix4(matrix)
    const distance=sphere.center.distanceTo(eye)
    if(!bake&&(distance>limit+sphere.radius||!frustum.intersectsSphere(sphere)||sphere.radius<distance*.0006))continue
+   if(o.isSkinnedMesh)deform(o,geo)
    const parts=multi?g.groups.length:1
    for(let i=0;i<parts;i++){
     const part=multi?g.groups[i]:null,mat=multi?o.material[part.materialIndex]:o.material

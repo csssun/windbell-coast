@@ -92,3 +92,7 @@ WASD 移动，Shift 疾跑，空格跳跃，移动鼠标即可转动镜头，滚
 - `town.py`、`rooms.py`、`clouds.py` 是 Blender 资源生成脚本，运行游戏无需执行。
 
 编辑器用的完整 `.blend` 工程单独交付，运行游戏使用的是仓库中已导出的 GLB 模型。游戏采用原创角色与美术。Three.js 及其附属模块的 MIT 许可见 `dist/LICENSE-three.txt`。
+
+## 旅人衣装室
+
+运行 `npm start` 后可打开 [衣装室](http://localhost:3000/atelier.html) 查看 16 位旅人的全身、面部、服饰和表情。也可以从游戏的角色试演进入。详见[角色设定图与 Blender 重建说明](art/travelers/README.md)。

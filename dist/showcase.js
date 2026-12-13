@@ -27,11 +27,19 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
  }
  scene.add(dust)
  let analysisView=false,portrait=false,trial,object,model=-1,isMob=false,clock=0,angle=0,tilt=.08,distance=1,spell=0,elapsed=10,drag,fx=magic(scene,()=>0,()=>{},()=>{}),wide=0
+ function releasePreview(model){
+  const assets=new Set()
+  model.traverse(o=>{
+    if(!o.isMesh)return
+    for(const v of [o.geometry,o.material,o.skeleton,o.isSkinnedMesh&&o.material.map])if(v)assets.add(v)
+  })
+  for(const v of assets)v.dispose()
+ }
  function reset(){
   panel.classList.remove('museum')
   if(!object)return
   trial?.fx.dispose();trial=null
-  scene.remove(object);object.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})
+  scene.remove(object);releasePreview(object)
   object=null;drag=null;model=-1
   for(let i=0;i<6;i++)fx.update(10)
  }
@@ -69,9 +77,19 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   if(!monster){
    const views=document.createElement('div')
    views.className='modelViews'
-   const hair=object.getObjectByName('head').children.find(o=>o.isMesh&&o.name==='head')
+   const current=object
+   const status=panel.querySelector('.turnHint')
+   const instructions=status.textContent
+   status.textContent='正在载入旅人…'
+   current.userData.ready.then(()=>{
+    if(object===current)status.textContent=instructions
+    else releasePreview(current)
+   }).catch(err=>{
+    console.error(err)
+    if(object===current)status.textContent='旅人载入失败，请重新选择'
+   })
    const updateView=()=>{
-    if(hair)hair.visible=!analysisView
+    current.userData.showHair(!analysisView)
     const toggle=views.querySelector('[data-hair]')
     if(toggle){
      toggle.textContent=analysisView?'显示发型':'隐藏发型'
@@ -98,6 +116,11 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
     }
     views.appendChild(b)
    }
+   const atelier=document.createElement('button')
+   atelier.textContent='衣装室 ↗'
+   atelier.setAttribute('aria-label','在新标签页打开当前旅人的衣装室')
+   atelier.onclick=()=>window.open('./atelier.html?slot='+j,'_blank','noopener')
+   views.appendChild(atelier)
    panel.appendChild(views)
    updateView()
   }
@@ -147,10 +170,9 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   const range=isMob?(model===12||model===15?18:model>=9?14:trial.reach*2.8+3.8):13.82
   const focus=isMob?(model===15?4:model===12||model<9?0:2.9):3.8
   const d=(4.12*distance*(1-wide)+wide*range)*(narrow?1.7:1),a=angle+wide*1.83,v=tilt+(isMob?.72:.34)*wide
-  const center=new T.Vector3(0,1.01+(isMob?Math.max(0,1-distance)*.91:0)+wide*.25,focus*wide)
-  if(!isMob && distance<1){
-   const head=object.getObjectByName('head')
-   const face=head.localToWorld(new T.Vector3(0,.154,-.043))
+  const center=new T.Vector3(0,(isMob?1.01:.91)+(isMob?Math.max(0,1-distance)*.91:0)+wide*.25,focus*wide)
+  if(!isMob && distance<1 && object.userData.focus){
+   const face=object.userData.focus.getWorldPosition(new T.Vector3())
    center.lerp(face,Math.min(1,(1-distance)/.755)*(1-wide))
   }
   cam.position.set(Math.sin(a)*d*Math.cos(v),Math.sin(v)*d,Math.cos(a)*d*Math.cos(v)).add(center)

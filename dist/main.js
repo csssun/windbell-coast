@@ -35,6 +35,7 @@ function save(){try{localStorage.setItem('azureBell3',JSON.stringify(data))}catc
 function resize(){camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?62:54;camera.updateProjectionMatrix();renderer.setPixelRatio(min(data.quality===1?1.5:.78,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 let id=data.team[0],hero=makeHero(id),pos=new V(0,land.floorY(0,36),36),yaw=0,pitch=.055,zoom=5.45,t=0
+await hero.userData.ready
 hero.userData.player=true;scene.add(hero)
 let surge=0,pace=0,combatFocus=0
 // Tree trunks already block the player. Test the wider, elevated crowns only
@@ -108,7 +109,16 @@ function reward(){[523,659,784,1046].forEach((f,i)=>chime(f,.6,.095*i))}
 function showHero(i){
  if(!lv(i))return
  hero.removeFromParent();let ang=hero.rotation.y
- if(!assets.has(i))assets.set(i,makeHero(i))
+ if(!assets.has(i)){
+  const next=makeHero(i)
+  assets.set(i,next)
+  const timerId=setTimeout(()=>{if(hero===next)note('正在载入'+names[i]+'…')},350)
+  next.userData.ready.catch(err=>{
+   console.error(err)
+   assets.delete(i)
+   if(hero===next)note('角色载入失败，请重新切换')
+  }).finally(()=>clearTimeout(timerId))
+ }
  hero=assets.get(i);hero.userData.player=true;hero.rotation.y=ang;adv.area.add(hero);id=i;casting=0;refresh()
 }
 function ready(x,z,rad=.5){
