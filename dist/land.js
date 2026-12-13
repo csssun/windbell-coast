@@ -111,7 +111,9 @@ export async function world(scene,cpu){
    }
    return false
  }
- let n=cpu?224:640,g=new T.PlaneGeometry(320,320,n,n);g.rotateX(-PI/2)
+ // Keep the procedural tree layout stable when the terrain resolution changes.
+ const terrainSeed=seed
+ let n=cpu?288:896,g=new T.PlaneGeometry(320,320,n,n);g.rotateX(-PI/2)
  let a=g.attributes.position,col=new Float32Array(a.count*3)
  let green=new T.Color(0x83bb43),lime=new T.Color(0xc8d756),teal=new T.Color(0x419559),sand=new T.Color(0xf8de9b),path=new T.Color(0xe7bd7e),rock=new T.Color(0x879998),stone=new T.Color(0xd4c1a4),c=new T.Color
  for(let i=0;i<a.count;i++){
@@ -121,13 +123,41 @@ export async function world(scene,cpu){
    c.lerp(sand,smooth(2,.42,y)).lerp(z<-1?stone:path,smooth(2.3,1.25,j+.27*sin(.9*z)+r()*.45))
    c.multiplyScalar(.88+.2*r());a.setY(i,y);c.toArray(col,i*3)
  }
+ seed=terrainSeed
+ for(let i=0;i<2*(cpu?225:641)**2;i++)r()
  g.setAttribute('color',new T.BufferAttribute(col,3));g.computeVertexNormals()
  let mat=new T.MeshLambertMaterial({vertexColors:true})
  mat.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwp=position;')
  s.fragmentShader='varying vec3 wp;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(34.245,91.17)))*4395.53);}float noise2(vec2 p){vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(q),hash(q+vec2(1,0)),f.x),mix(hash(q+vec2(0,1)),hash(q+vec2(1)),f.x),f.y);}\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 uvw=wp.xz;diffuseColor.rgb*=.79+.24*noise2(uvw*2.)+.12*noise2(uvw*12.)+.09*noise2(uvw*60.);')
  }
- let land=new T.Mesh(g,mat);land.receiveShadow=true;land.name='Terrain';scene.add(land)
+ // The coast has 1.6M triangles. Share its smooth normals and vertex buffers
+ // across independently culled patches, including identical seam vertices.
+ function surface(geometry){
+  const mesh=new T.Mesh(geometry,mat)
+  mesh.receiveShadow=true;mesh.name='Terrain';scene.add(mesh)
+ }
+ if(cpu)surface(g)
+ else{
+  const size=n/8
+  for(let z=0;z<n;z+=size)for(let x=0;x<n;x+=size){
+   const patch=new T.BufferGeometry(),indices=new Uint32Array(size*size*6)
+   for(const key of ['position','normal','color'])patch.setAttribute(key,g.attributes[key])
+   let low=Infinity,high=-Infinity
+   for(let row=0;row<=size;row++){
+    const start=((z+row)*n+x)*6
+    if(row<size)indices.set(g.index.array.subarray(start,start+size*6),row*size*6)
+    for(let col=0;col<=size;col++){
+     const h=a.getY((z+row)*(n+1)+x+col)
+     low=Math.min(low,h);high=Math.max(high,h)
+    }
+   }
+   patch.setIndex(new T.BufferAttribute(indices,1))
+   patch.boundingBox=new T.Box3(new T.Vector3(x*320/n-160,low,z*320/n-160),new T.Vector3((x+size)*320/n-160,high,(z+size)*320/n-160))
+   patch.boundingSphere=patch.boundingBox.getBoundingSphere(new T.Sphere())
+   surface(patch)
+  }
+ }
  function plant(x,z,s,k){trees.push([x,z,s,k]);obstacles.push([x,z,.36*s,.36*s,4*s,0,true])}
  for(let p of [[-7.4,34,1.31,0],[9.8,25.5,.88,1],[-11,25,1.35,1],[5.2,13,.83,0],[-9,6,1,3],[-18,2,1.28,0],[0,-3,1.07,2],[-12,-17,.95,3],[-23,-16,1,2],[-1,-25,1,2]])plant(...p)
  for(let i=0;i<(cpu?300:570);i++){
@@ -256,8 +286,16 @@ export async function world(scene,cpu){
     let wing=new T.BufferGeometry();wing.setAttribute('position',new T.Float32BufferAttribute([0,0,-.17,s*.36,.14,0,0,0,.19,s*.36,.14,0,s*.72,0,.21,0,0,.19],3));o.add(new T.Mesh(wing,new T.MeshBasicMaterial({side:T.DoubleSide,color:0xfff8e6})))
   }
  }
+ // Past 300 m the fog transmits less than 0.12% of the surface colour.
+ // Cull only patches whose closest possible point is beyond that distance.
+ const terrainPatches=cpu?[]:scene.children.filter(o=>o.name==='Terrain'||o.name.startsWith('Watershed ')).map(mesh=>{
+  const g=mesh.geometry
+  if(!g.boundingBox)g.computeBoundingBox()
+  return [mesh,g.boundingBox.clone().translate(mesh.position)]
+ })
  const rustle=grove(scene,cpu,ground)
  return {blocked,floorY,huts,trees,update(t,p){
+   if(p)for(const [mesh,box] of terrainPatches)mesh.visible=box.distanceToPoint(p)<318
    atlas.update(t,p)
    rustle(t);monuments(t);sail(t);wave(t);wind(t);for(let b of mills)if(b)b.rotation.z=t*.33
    birds.forEach((o,i)=>{let u=t*.17+i*.44;o.position.set(12+23*sin(u),17+i*.7+sin(t+i),-18+cos(u)*17+i*.7);o.rotation.y=u-PI/2;o.children.forEach((b,k)=>b.rotation.z=(k-.5)*sin(t*4+i))})

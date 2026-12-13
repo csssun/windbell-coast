@@ -1,3 +1,4 @@
+import {forgePanel} from './reliquary.js'
 import {materials,sources,destinations,plan,elements} from './resonance.js'
 import {charms,talentStep,talentCap,charmCap,talentCost,charmCost,cooldownFactor} from './attunement.js'
 
@@ -6,7 +7,7 @@ const pips=(level,cap)=>'<span class="rankMarks" aria-hidden="true">'+'◆'.repe
 
 export function training({data,i,tab,name,skills,health,boost,action,guide,portrait}){
  const lv=data.levels[i],worn=data.worn[i],rank=data.mastery[i]
- const tabs=['角色培养','独立天赋','护符工坊']
+ const tabs=['角色培养','独立天赋','护符工坊','专属武器']
  const pattern=worn<0?'未佩戴':charms[worn].name+' '+data.patterns[worn]+'阶'
  function cost(offer,label,event,n){
   if(!offer)return '<span class="rankMax">已满阶</span>'
@@ -54,5 +55,5 @@ export function training({data,i,tab,name,skills,health,boost,action,guide,portr
   '<div class="row">'+equip+preview+'</div>'+
   '<div class="growthTabs">'+tabs.map((title,j)=>action('training',title,j,tab===j?'active':'')).join('')+'</div>'+
   '<small>材料显示持有量 / 消耗量，点击前往产地。</small>'+
-  [overview,talents,forge][tab]()
+  [overview,talents,forge,()=>forgePanel(data,i,action,cost,skills)][tab]()
 }

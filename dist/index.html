@@ -2,16 +2,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>晴岚纪 · 风铃海岸</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="festival.css">
+<link rel="stylesheet" href="atlas-detail.css">
+<link rel="stylesheet" href="expedition.css">
 <link rel="preload" href="rooms.glb" as="fetch" crossorigin="anonymous">
 <script type="importmap">{"imports":{"three":"./three.js","three/addons/utils/BufferGeometryUtils.js":"./BufferGeometryUtils.js"}}</script>
 </head><body><canvas id="world"></canvas><div id="vignette"></div>
 <div id="hud">
 <button id="map" data-do="map" title="地图 M"><canvas width="360" height="360"></canvas><i>N</i><span>✦</span></button>
+<button id="navigator" hidden data-do="unpin" title="取消引路"><i>▲</i><span></span><small>×</small></button>
 <div id="place"></div><button id="quest" data-do="journal" title="任务日志 L"></button>
 <nav></nav><section id="team"></section><div id="bars"></div><footer></footer>
 <div id="markers"></div><div id="controls"></div><button id="open" data-do="open" hidden></button>
 <div id="pad"><i></i></div><button id="jump" data-do="jump">跃</button>
 </div><section id="panel" hidden></section><section id="speech" hidden></section><div id="cut" hidden></div><div id="toast"></div>
-<div id="boot"><div>✧<h1>晴 岚 纪</h1>风 铃 海 岸<p>正在唤醒岛屿…</p></div></div>
+<div id="boot"><div>✧<h1>晴 岚 纪</h1>风 铃 海 岸<p>正在铺展山河…</p></div></div>
 <script type="module">import('./main.js').catch(e=>{document.querySelector('#boot p').textContent=e.message;console.error(e)})</script>
 </body></html>

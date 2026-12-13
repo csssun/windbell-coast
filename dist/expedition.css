@@ -1,0 +1,18 @@
+.heroes .growthTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.heroes .growthTabs .pill{font-size:clamp(12px,1.18vw,15px)}
+.armory .artifact{display:grid;grid-template-columns:45% 1fr;align-items:center;background:radial-gradient(ellipse at 23% 47%,#35778d,#142f45 67%);border:1px solid #8cd1dd45;border-radius:12px;margin:10px 0;overflow:hidden}
+.artifact .orb{width:100%;aspect-ratio:1;cursor:grab;touch-action:none}
+.orb canvas{width:100%!important;height:100%!important;display:block;touch-action:none}
+.artifact b{letter-spacing:4px;color:#ffe799}
+.artifact small{font:12px system-ui;color:#b8d9ed}
+.artifact h2{margin:5px 0;color:#fff3cc}
+.artifact p{font-size:14px;margin:6px 0}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pairs .pill{padding:11px 5px;border-radius:10px;font-size:13px;line-height:1.6;white-space:normal}
+.pairs .pill:disabled{opacity:.85}
+.pairs .gold:disabled{opacity:1}
+#navigator{left:50%;top:10%;transform:translateX(-50%);font-size:14px;white-space:nowrap;color:#fff4c8;padding:7px 13px;border-radius:18px;background:#102846b5;border:1px solid #b6e3e752}
+#navigator:hover{transform:translateX(-50%)}
+#navigator i{display:inline-block;color:#86ffe1;margin-right:7px;font-style:normal}
+#navigator small{margin-left:9px;color:#ffecce}
+@media(max-width:720px){#navigator{font-size:11px;top:14%;left:58%}.artifact h2{font-size:20px}.artifact p{font-size:12px}#open{max-width:65vw;white-space:normal;padding:10px 14px;left:40%}}

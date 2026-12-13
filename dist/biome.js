@@ -1,3 +1,4 @@
+import {townscape,cutGem} from './skyline.js'
 import * as T from 'three'
 const {sin,cos,abs,max,PI}=Math
 const palettes=[
@@ -26,12 +27,13 @@ export function biome(id){
 }
 
 function decorate(id,{root,cpu,floor,block,free}){
- const [,,rock,leaf,light]=palettes[id],wood=0x653828,gold=0xf6bd50,ivory=0xffefcd
+ const [,,rock,leaf,light]=palettes[id],wood=0x653828,ivory=0xffefcd
  let seed=7821+id
  const random=()=> (seed=seed*16807%2147483647)/2147483647
  const batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.78})
- const box=new T.BoxGeometry(),gem=new T.OctahedronGeometry(),ball=new T.DodecahedronGeometry()
- const pole=new T.CylinderGeometry(.8,1,1,8),roof=new T.ConeGeometry(1,1,8)
+ const gem=id===2&&!cpu?cutGem():new T.OctahedronGeometry(),ball=new T.DodecahedronGeometry()
+ const crown=id===0&&!cpu?new T.DodecahedronGeometry(1,1):ball
+ const pole=new T.CylinderGeometry(.8,1,1,8)
  function put(shape,x,y,z,w,h,d,color,angle=0,tilt=0){
   if(!batches.has(shape))batches.set(shape,[])
   const q=new T.Quaternion().setFromEuler(new T.Euler(0,angle,tilt,'YXZ'))
@@ -43,13 +45,21 @@ function decorate(id,{root,cpu,floor,block,free}){
    put(pole,x,y+2.3*s,z,.29*s,5*s,.29*s,wood,a,.08)
    for(let i=0;i<4;i++){
     const t=a+i*2
-    put(ball,x+s*cos(t),y+(3.6+i*.65)*s,z+s*sin(t),2*s,1.13*s,1.8*s,random()<.38?light:leaf,t)
+    put(crown,x+s*cos(t),y+(3.6+i*.65)*s,z+s*sin(t),2*s,1.13*s,1.8*s,random()<.38?light:leaf,t)
+    if(!cpu){
+     put(pole,x+.59*s*cos(t),y+(3.12+i*.43)*s,z+.59*s*sin(t),.124*s,2*s,.124*s,wood,-t,-.78)
+     for(const k of [-1,1])put(ball,x+2.38*s*cos(t+.22*k),y+(3.4+i*.65)*s,z+2.38*s*sin(t+.22*k),.82*s,.63*s,.83*s,k<0?light:leaf,t)
+    }
    }
   }else if(id===1){
    for(let i=-1;i<=1;i++){
     const h=(4-i*i+random()*3)*s
     put(pole,x+i*s,y+h*.43,z,s,h,s,rock,a)
     put(pole,x+i*s,y+h*.93,z,.81*s,.12*s,.81*s,light,a)
+    if(!cpu){
+     for(const k of [-1,1])put(pole,x+i*s,y+h*(.57+k*.16),z,.92*s,.11*s,.92*s,leaf,a)
+     put(pole,x+i*s,y+h*.94,z,.54*s,.14*s,.54*s,leaf,a)
+    }
    }
   }else if(id===2){
    for(let i=-1;i<=1;i++)put(gem,x+i*s,y+2*s,z,s,(5-2*i*i)*s,s,i?leaf:light,a,-i*.56)
@@ -58,6 +68,13 @@ function decorate(id,{root,cpu,floor,block,free}){
     const X=x+random()*3-1.5,Z=z+random()*3-1.5,Y=floor(X,Z)
     put(gem,X,Y+.34,Z,.065,.48,.065,0x638442,a,.25)
     put(ball,X-.12,Y+.74,Z,.15,.12,.15,i%3?leaf:light)
+    if(!cpu){
+     for(let k=0;k<5;k++){
+      const t=2*PI*k/5+a
+      put(gem,X-.12+.17*cos(t),Y+.78,Z+.17*sin(t),.09,.15,.08,ivory,-t,-1.31)
+     }
+     put(gem,X+.09,Y+.38,Z,.06,.24,.068,0x799d49,0,-.77)
+    }
    }
    return
   }else{
@@ -65,91 +82,17 @@ function decorate(id,{root,cpu,floor,block,free}){
    for(let i=0;i<5;i++){
     const t=a+i*1.26,X=x+cos(t)*s,Z=z+sin(t)*s
     put(pole,X,y+1.7*s,Z,.19*s,2.4*s,.19*s,i%2?light:leaf,-t,-1)
+    if(!cpu){
+     put(pole,2*X-x,y+2.79*s,2*Z-z,.124*s,.87*s,.124*s,leaf,-t,.19)
+     put(ball,2*X-x,y+3.25*s,2*Z-z,.17*s,.19*s,.17*s,light)
+    }
     put(ball,2*X-x,y+2.38*s,2*Z-z,.31*s,.34*s,.31*s,ivory)
    }
   }
   const r=(id===1?2:id===2?1.2:.32)*s
   block(x,z,r,r,y+5*s,true)
  }
- function mill(x,z,h){
-  const y=floor(x,z)
-  put(pole,x,y+h*.48,z,h*.21,h,h*.21,ivory)
-  put(roof,x,y+h*1.1,z,h*.23,h*.26,h*.23,0x328278)
-  block(x,z,h*.21,h*.21,y+h,true)
-  const wheel=new T.Group()
-  wheel.position.set(x,y+h*.84,z+h*.22);root.add(wheel)
-  for(let i=0;i<4;i++){
-   const a=i*PI/2,b=new T.Mesh(box,new T.MeshLambertMaterial({color:i%2?gold:leaf}))
-   b.position.set(-sin(a)*h*.28,cos(a)*h*.28,0);b.rotation.z=a
-   b.scale.set(.11*h,.55*h,.16);b.castShadow=true;wheel.add(b)
-  }
-  wheels.push(wheel)
- }
- // Small roadside structures link the arrival plaza to the ring trail.
- function lantern(x,z){
-  const y=floor(x,z)
-  put(pole,x,y+1.6,z,.13,3.2,.13,wood)
-  put(box,x,y+3.1,z,.87,.14,.87,gold)
-  put(ball,x,y+3.55,z,.43,.55,.43,light)
-  put(roof,x,y+4.14,z,.81,.64,.81,rock)
-  block(x,z,.16,.16,y+3.4,true)
- }
- for(const side of [-1,1]){
-  for(const z of [12,21,38,46])lantern(side*6.8,z)
-  for(const z of [2,23,38]){
-   const x=side*(z===2?12:14),y=floor(x,z)
-   const wall=[0xede0aa,0x945043,0xa894d7,0xf0c583,0x88cebc][id]
-   put(box,x,y+1.3,z,5,3.8,4.3,wall)
-   put(box,x,y+.24,z,5.4,.71,4.6,rock)
-   put(box,x,y+1.35,z+2.18,1.2,2.5,.16,wood)
-   for(const k of [-1,1]){
-    put(box,x+k*1.55,y+1.9,z+2.17,1,.9,.1,ivory)
-    put(box,x+k*1.55,y+1.9,z+2.24,.1,1,.1,wood)
-    put(box,x+k*2.38,y+1.65,z+2.17,.24,3.4,.24,wood)
-   }
-   put(roof,x,y+4.15,z,4.35,2.3,3.9,rock,PI/8)
-   put(roof,x,y+4.49,z,3.8,2.5,3.4,leaf,PI/8)
-   put(gem,x,y+5.85,z,.26,.66,.26,gold)
-   block(x,z,2.6,2.34,y+5.5)
-  }
- }
- const wheels=[]
- // Each skyline is visible from the southern arrival plaza.
- if(id===0){
-  for(let j=0;j<4;j++){
-   const y=6+4*j,w=8-j
-   put(pole,0,y+2,0,w*.64,4,w*.64,0xa53620)
-   put(pole,0,y+.6,0,w*.68,.24,w*.68,gold)
-   put(roof,0,y+4,0,w,3,w,0x354553)
-   for(let k=0;k<8;k++)put(ball,cos(k*PI/4)*w,y+2.2,sin(k*PI/4)*w,.31,.56,.31,leaf)
-  }
-  put(gem,0,23,0,.6,2,.6,gold)
- }else if(id===1){
-  for(let j=0;j<6;j++){
-   const r=8-j*.82
-   put(pole,0,7.6+3*j,0,r,3.25,r,rock)
-   put(pole,0,9+3*j,0,r,.36,r,j%2?leaf:light)
-  }
-  for(let k=-1;k<=1;k++)put(gem,2*k,24,0,1.4,4-k*k,1.4,light,0,-k*.46)
- }else if(id===2){
-  for(let k=0;k<10;k++){
-   const a=k*PI/5
-   put(gem,5*cos(a),11,5*sin(a),2.1,9+3*cos(a*3),2.1,leaf,-a,-.42)
-  }
-  put(gem,0,20,0,3.2,8,3.2,light)
-  for(let j=0;j<2;j++)put(new T.TorusGeometry(7+j,.17,6,40),0,20,0,1,1,1,gold,j*PI/2)
- }else if(id===3){
-  mill(0,0,16)
-  for(const x of [-35,35])if(free(x,-10,3))mill(x,-10,10)
- }else{
-  for(let j=0;j<13;j++){
-   const a=PI*j/12
-   put(ball,9*cos(a),6+14*sin(a),0,2.4,3,2.3,j%2?leaf:light)
-  }
-  put(ball,0,15,0,2.6,2.6,2.6,ivory)
-  for(const x of [-9,9])block(x,0,3.3,2.4,16)
- }
- if(id<3)block(0,0,[5.5,8,7][id],8,26,true)
+ const tick=townscape(id,{root,cpu,floor,block,free})
  for(let i=0;i<(cpu?320:670);i++){
   const x=random()*174-87,z=random()*174-87,s=.58+random()*1.22
   if(!free(x,z,2*s))continue
@@ -164,5 +107,5 @@ function decorate(id,{root,cpu,floor,block,free}){
   parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))})
   mesh.castShadow=mesh.receiveShadow=true;root.add(mesh)
  }
- if(wheels.length)return t=>wheels.forEach((w,i)=>w.rotation.z=t*.55+i)
+ return tick
 }

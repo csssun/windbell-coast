@@ -1,3 +1,9 @@
+import {createField} from './field.js'
+import {ecology} from './ecology.js'
+import {festival,gameNames} from './festival.js'
+import {initSignatures,refine,attune,signatureFactor,resonates,echoes} from './signature.js'
+import {makeSignature} from './signature-art.js'
+import {viewSignature} from './reliquary.js'
 import {waystations,passBoxes} from './roads.js'
 import {newEnemies,newBoxes} from './provinces.js'
 import {createBattle,effects,marks,suggest} from './combos.js'
@@ -65,7 +71,13 @@ function cameraStep(){
 function render(){
  hero.position.copy(pos)
  if(!adv.talkCamera(camera,hero))cameraStep()
- if(adv.room<0){land.update(t,pos);sky(t)}
+ if(adv.room<0){land.update(t,pos);landscape(t,pos);sky(t)}
+ const sig=data.signatures[id]
+ if(sig.rank){
+  const art=hero.userData.signature??=makeSignature(id,cpu)
+  if(!art.parent)hero.add(art)
+  art.userData.animate(animTime,sig.rank,sig.branch,casting?1-casting/.44:0)
+ }
  renderer.render(adv.area,camera);adv.drawMarkers()
 }
 import {warning,habits} from './encounter.js'
@@ -80,6 +92,7 @@ const rarity=i=>i<6?'S':i<12?'SR':'SSR'
 const lv=i=>data.levels[i],maximum=i=>900+lv(i)*100,boost=i=>1+(lv(i)-1)*.13+(i>=12?.22:i>=6?.1:0)
 initialize(data)
 initTraining(data)
+initSignatures(data)
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const assets=new Map([[id,hero]]),hp=names.map((_,i)=>maximum(i)),cool=names.map(()=>[0,0,0,0])
 let keys={},padX=0,padY=0,state='',selection=id,dy=0,airborne=false,run=0,casting=0,cutTime=0,shake=0,lastDamage=-5,near=null,ac,timer,prev=0,frames=0,fps=0,since=0
@@ -128,6 +141,22 @@ const enemies=[[-.4,23,0,1],[6,8,1,4],[-8,12,4,2],[-16,25,5,5],[-38,15,4,6],[-50
  return e
 })
 const adv=await adventure({scene,cpu,pos,camera,land,ready,action,icon,data,save,enemies,boxes})
+const field=createField({scene,cpu,land,spots,adv,boxes,enemies,gameNames,data,save,note,chime})
+const landscape=ecology(scene,cpu,land,spots)
+let endFestival=null
+function challenge(node){
+ unlockView();keys={};padX=padY=0;state='festival';panel.hidden=false
+ $('#hud').style.visibility='hidden';$('#toast').style.opacity=0
+ endFestival=festival(panel,node.area%3,node.area,score=>{
+  return field.win(node,score)
+ },close,chime)
+}
+function nearestAction(){
+ let a=adv.nearest()
+ if(near&&(!a||dist(pos,near.p)<dist(pos,a.p)))a=near
+ const n=adv.room<0&&field.nearest(pos)
+ return n&&(!a||dist(pos,n.p)<dist(pos,a.p))?n:a
+}
 let idle=0,slot=3,interact=null,animTime=0
 function changeRoom(i){
  close();yaw=adv.switchRoom(i,hero);pitch=i>=0?.115:.057
@@ -135,9 +164,15 @@ function changeRoom(i){
  $('#open').hidden=true;note(adv.name||'云栖镇');chime(349,.66);chime(523,.48,.075)
 }
 function use(){
- let a=adv.nearest()
- if(near&&(!a||dist(pos,near.p)<dist(pos,a.p)))return openChest()
+ const a=nearestAction()
  if(!a)return
+ if(a===near)return openChest()
+ if(a.kind==='game')return challenge(a)
+ if(a.kind==='plant'||a.kind==='ore'){
+  hero.rotation.y=atan2(pos.x-a.p.x,pos.z-a.p.z)
+  if(field.strike(a)){casting=.44;slot=3;shake=.026}
+  return
+ }
  if(a.key[0]==='d')return changeRoom(+a.key[1])
  if(a.key[0]==='x')return changeRoom(-1)
  unlockView();state='speech';keys={};padX=padY=0;$('#hud').style.visibility='hidden'
@@ -157,9 +192,10 @@ const battle=createBattle(enemies,{
  maximum,heal,
  power(caster,slot,reaction){
   const mastery=slot===3?1:1+.1*data.mastery[caster]
-  return boost(caster)*mastery*talentFactor(data,caster,slot,reaction)
+  return boost(caster)*mastery*talentFactor(data,caster,slot,reaction)*signatureFactor(data,caster,slot,reaction)
  },
- onDamage(e,n,caster,element,label,secondary){
+ onDamage(e,n,caster,element,label,secondary,reaction){
+  if(resonates(data,caster,reaction))label=echoes[caster]+' ✦ '+label
   shake=max(shake,.038)
   float((label?label+' · ':'')+n,e.p,(e.type===2?2.5:1.6)+(secondary?.65:0),colors[element])
  },
@@ -179,7 +215,8 @@ const battle=createBattle(enemies,{
  }
 })
 function hit(x,z,r,dmg,caster=id,slot=3){
- return battle.hit(x,z,r,dmg,caster,slot,t)
+ const ore=field.impact(x,z,r,slot,pos)
+ return battle.hit(x,z,r,dmg,caster,slot,t)||ore
 }
 const magicFX=magic(scene,land.floorY,hit,heal)
 function targetEnemy(){
@@ -194,7 +231,9 @@ function targetEnemy(){
 }
 function cast(k){
  if(adv.room>=0||state||cutTime>0||cool[id][k]>0||casting>.23)return
- const target=targetEnemy()
+ let target=targetEnemy()
+ const deposit=field.nearest(pos)
+ if(deposit?.kind==='ore'&&(!target||dist(pos,target.p)>dist(pos,deposit.p)))target=deposit
  const aim=target?target.p.clone().sub(pos).setY(0).normalize():new V(-sin(yaw),0,-cos(yaw))
  hero.rotation.y=atan2(-aim.x,-aim.z);casting=.44;slot=k
  cool[id][k]=(k===3?.38:skills[id][k].cd)*cooldownFactor(data,id,k)
@@ -221,6 +260,7 @@ function walk(p,dx,dz,monster=false){
     continue
   }
   if(y<.13||hypot(x,z)>690||land.blocked(x,z,p.y,.39)||y-p.y>.33)continue
+  if(field.blocked(x,z,p))continue
   if(boxes.some(b=>abs(x-b.p.x)<.91&&abs(z-b.p.z)<.65))continue
   if(enemies.some(e=>e.hp>0&&e.p!==p&&hypot(x-e.p.x,z-e.p.z)<e.scale*.48+.31&&hypot(x-e.p.x,z-e.p.z)<dist(p,e.p)))continue
   if(monster&&hypot(x-pos.x,z-pos.z)<.84&&hypot(x-pos.x,z-pos.z)<dist(p,pos))continue
@@ -291,12 +331,14 @@ function loot(dt){
    b.o.userData.animate(t+b.i,b.open)
  }
  near=found
- let a=adv.nearest()
- let next=near&&(!a||dist(pos,near.p)<dist(pos,a.p))?near:a
+ const next=nearestAction()
  if(next!==interact){
    interact=next
    $('#open').hidden=!next
-   if(next)$('#open').innerHTML='<kbd>F</kbd>　'+(next===near?'开启'+['铜纹宝箱','银辉宝箱','星耀宝箱'][near.type]:adv.prompt(next))
+   if(next?.kind){
+    const verb={ore:'敲击',plant:'采集',game:'挑战'}[next.kind]
+    $('#open').innerHTML='<kbd>F</kbd>　'+verb+' · '+next.name
+   }else if(next)$('#open').innerHTML='<kbd>F</kbd>　'+(next===near?'开启'+['铜纹宝箱','银辉宝箱','星耀宝箱'][near.type]:adv.prompt(next))
  }
 }
 function step(dt){
@@ -326,7 +368,7 @@ function step(dt){
  if(keys.KeyJ)cast(3)
  casting=max(0,casting-dt);shake*=Math.exp(-7*dt)
  if(t-lastDamage>7)heal(21*dt)
- if(adv.room<0){magicFX.update(dt);encounter(dt)}
+ if(adv.room<0){field.update(t,dt,pos);magicFX.update(dt);encounter(dt)}
  loot(dt);adv.animate(animTime,dt)
  idle=actual<.02&&!casting&&!airborne?idle+dt:0
  let theta=hero.rotation.y,slope=adv.room<0?land.floorY(pos.x-sin(theta)*.5,pos.z-cos(theta)*.5)-land.floorY(pos.x+sin(theta)*.5,pos.z+cos(theta)*.5):0
@@ -335,7 +377,7 @@ function step(dt){
  hero.userData.animate(animTime,run,casting?1-casting/.44:0,airborne,{speed:actual,vy:dy,slope,turn:(theta-lastAng)/max(.001,dt),slot,idle,look:atan2(sin(diff),cos(diff)),gesture:0})
 }
 const mini=$('#map canvas')
-const mapView=atlas({ground,road,land,spots,data,adv,boxes,enemies,species,position:pos,heading:()=>yaw})
+const mapView=atlas({field,ground,road,land,spots,data,adv,boxes,enemies,species,position:pos,heading:()=>yaw})
 function doorstep(i){
  if(state==='journal')adv.story.track(adv.page)
  if(adv.room>=0)changeRoom(-1)
@@ -383,6 +425,14 @@ function status(){
  if(adv.room<0&&least>30)label=waystations.find(w=>hypot(pos.x-w.x,pos.z-w.z)<31)?.name||label
  if($('#place').textContent!==label)$('#place').textContent=label
  if(adv.room<0&&least<8&&!data.visits.includes(place)){data.visits.push(place);data.money+=160;note('发现 '+label+'　星晶 +160');wallet();save()}
+ const nav=$('#navigator'),dest=field.target
+ nav.hidden=!dest||adv.room>=0
+ if(!nav.hidden){
+  const bearing=atan2(dest.p.x-pos.x,pos.z-dest.p.z)+yaw
+  nav.querySelector('i').style.transform='rotate('+bearing+'rad)'
+  const label=dest.name+'　'+round(dist(pos,dest.p))+' m'
+  if(nav.querySelector('span').textContent!==label)nav.querySelector('span').textContent=label
+ }
  let q=adv.summary()
  let task=q[0]+'<small>'+q[1]+'</small>'
  if($('#quest').dataset.label!==task){$('#quest').innerHTML=icon('quest')+'<div><b>'+task+'</b></div>';$('#quest').dataset.label=task}
@@ -394,7 +444,7 @@ function inspect(beast,i){
  unlockView();adv.clear();keys={};padX=padY=0;state='inspect'
  $('#hud').style.visibility='hidden';panel.hidden=false;gallery.present(beast,i)
 }
-function close(){if(state==="inspect")gallery.reset();adv.clear();panel.hidden=true;panel.innerHTML='';state='';$('#hud').style.visibility='';keys={};padX=padY=0}
+function close(){if(endFestival){endFestival();endFestival=null}if(state==="inspect")gallery.reset();adv.clear();panel.hidden=true;panel.innerHTML='';state='';$('#hud').style.visibility='';keys={};padX=padY=0}
 function action(k,label,n='',cls='',disabled=false){return '<button class="pill '+cls+'" data-do="'+k+'" data-n="'+n+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 function card(i,a='',extra=''){
  return '<button class="card '+rarity(i)+(lv(i)?'':' locked')+(selection===i?' chosen':'')+'" data-do="'+a+'" data-n="'+i+'">'+face(i)+'<b>'+rarity(i)+'</b><span>'+elements[i]+' · '+names[i]+' '+extra+'</span></button>'
@@ -433,6 +483,7 @@ function show(k){
   body='<div class="banner"><div class="portrait" style="'+pic(14)+'"></div><article><small>常驻星池　✦　16 位旅人</small><h1>群星赴约</h1><p>星光越过云海，远行者应召而来。</p><h3>再祈愿 '+(20-data.pity)+' 次必得 SSR</h3><p>SSR 5%　SR 25%　S 70%<br>SSR 仅可通过祈星获得。每次获得 SSR 后重新计数。<br>重复角色转为 100 / 200 / 400 阅历。</p><div class="row">'+action('pull','祈愿一次　✦ 160',1)+action('pull','祈愿十次　✦ 1600',10,'gold')+'</div></article></div>'
  }else if(k==='bag'){
    body='<div class="inventory">'+[['crystal','星晶',data.money,'打开宝箱、发现地标或击败星灵获得，用于祈星。'],['star','阅历',data.xp,'探索、战斗和重复祈愿时获得，用于角色升级。'],['heroes','同行旅人',data.levels.filter(Boolean).length+' / 16','在旅队图鉴选择已获得的旅人加入小队。'],['bag','探索宝箱',data.looted.length+' / '+boxes.length,'铜纹、银辉与星耀宝箱可获得不同数量的星晶。']].map(([a,b,c,d])=>'<div>'+icon(a)+'<h2>'+b+'　'+c+'</h2><p>'+d+'</p></div>').join('')+'</div><div class="row">'+action('heroes','角色培养')+action('star','前往祈星','','gold')+'</div>'
+   body+='<h2>专武材料</h2><div class="supplies">'+action('seek','辉矿 ×'+data.ore+' · 找矿脉 ↗',0)+action('seek','回响印 ×'+data.seals+' · 找挑战 ↗',1)+'</div><p>靠近矿石按两次 F 或使用普攻、技能。采集特产也可获得地区材料。</p>'
    body+='<h2>养成材料</h2><p>击败产地魔物获得 1 / 2 / 3 份，首领额外掉落星核。点击前往产地。</p><div class="supplies">'+materials.map((m,j)=>action('travel',m+' ×'+data.stock[j]+' · '+sources[j]+' ↗',destinations[j])).join('')+'</div>'
  }else if(k==='map'){
    body=mapView.panel()
@@ -443,6 +494,8 @@ function show(k){
  }
  panel.innerHTML='<div class="sheet '+k+'"><header><h2>✦　'+title+'</h2><span class="wallet"></span><button id="exit" data-do="close" aria-label="关闭">×</button></header>'+body+'</div>'
  if(k==='map')mapView.bind()
+ const orb=panel.querySelector('.orb')
+ if(orb)viewSignature(orb,selection,data,cpu)
  wallet()
 }
 let drawn=[]
@@ -483,6 +536,18 @@ function act(k,n){
   case 'select':
    if(state!=='heroes')trainingTab=0
    selection=n;return updateTraining(true)
+  case 'unpin':field.target=null;return
+  case 'seek':{
+   const origin=adv.room>=0?adv.locations.get('d'+adv.room).out:pos
+   const nodes=field.nodes.filter(p=>p.kind===(n?'game':'ore'))
+   const score=p=>(p.readyAt>Date.now()?1e4:0)+dist(origin,p.p)
+   field.target=nodes.sort((a,b)=>score(a)-score(b))[0]
+   if(adv.room>=0)changeRoom(-1)
+   close();note('引路 · '+field.target.name+'　M 查看地图');return
+  }
+  case 'refine':case 'attune':
+   if(k==='refine'?!refine(data,selection):!attune(data,selection,n))return
+   save();reward();return updateTraining()
   case 'training':trainingTab=n;return updateTraining()
   case 'talent':case 'forge':case 'wear':{
    const change={talent:raiseTalent,forge:forgeCharm,wear:wearCharm}[k]
@@ -512,6 +577,7 @@ document.addEventListener('click',e=>{
 onkeydown=e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||cutTime)return
  let k=e.code
+ if(state==='festival'){if(k==='Escape')close();return}
  if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
  if(e.repeat)return
  if(state==='speech'&&['KeyF','Enter','Space'].includes(k)){e.preventDefault();$('#speech button')?.click();return}

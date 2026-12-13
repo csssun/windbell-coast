@@ -50,13 +50,13 @@ export function floorAt(x,z,fallback=-10){
  const tile=tiles.get(tileId(a,b))
  if(!tile)return fallback
  const {step,n,heights}=tile,X=(x-a*pitch)/step,Z=(z-b*pitch)/step
- const i=floor(X),j=floor(Z),u=X-i,v=Z-j,k=j*(n+1)+i
+ const i=min(n-1,floor(X)),j=min(n-1,floor(Z)),u=X-i,v=Z-j,k=j*(n+1)+i
  return u+v<=1?heights[k]*(1-u-v)+heights[k+1]*u+heights[k+n+1]*v:
   heights[k+n+2]*(u+v-1)+heights[k+1]*(1-v)+heights[k+n+1]*(1-u)
 }
 export function terrain(scene,cpu,material,areas,sample){
  tiles.clear()
- const step=cpu?2:1,n=pitch/step
+ const n=cpu?80:192,step=pitch/n
  const sand=new T.Color(0xefd39a),path=new T.Color(0xe7bf85)
  const dust=areas.map(row=>new T.Color(row[5]))
  const slopes=[0xacd3dd,0xd89b5e,0x56a780,0xb77447,0x81535c,0x957eb9,0xa4bc60,0x5da99e,0x4c9860,0xd6b755,0xbbd8f9].map(c=>new T.Color(c))

@@ -5,12 +5,12 @@ import {elements,combination,strike} from './resonance.js'
 // on the order of monsters in the save.
 export function createBattle(enemies,{power,maximum,heal,onDamage,onDefeat,onReaction}){
  let guard=0,expires=0
- function damage(e,amount,caster,element,label,secondary){
+ function damage(e,amount,caster,element,label,secondary,reaction){
   if(e.hp<=0)return
   const value=Math.max(1,Math.round(amount))
   e.hp=Math.max(0,e.hp-value)
   e.hurt=.28
-  onDamage(e,value,caster,element,label,secondary)
+  onDamage(e,value,caster,element,label,secondary,reaction)
   if(!e.hp){
    e.burn=null
    e.aura=null
@@ -64,7 +64,7 @@ export function createBattle(enemies,{power,maximum,heal,onDamage,onDefeat,onRea
    landed=true
    const reaction=strike(e,element,t)
    const base=dmg*power(caster,slot,reaction)
-   damage(e,base*reaction.factor,caster,element,reaction.name,false)
+   damage(e,base*reaction.factor,caster,element,reaction.name,false,reaction)
    if(reaction.name)reactions.push({e,reaction,base:dmg*power(caster,slot,{})})
   }
   for(const event of reactions)trigger(event,caster,element,t)

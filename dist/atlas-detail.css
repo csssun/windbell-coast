@@ -1,0 +1,18 @@
+.mapResults .fieldRow b{display:block;line-height:1.4;font-weight:600}
+.mapResults .fieldRow span small{display:block;margin-top:3px;white-space:normal;font-size:12px;line-height:1.4}
+.mapSelection p{margin:4px 0;font-size:13px;color:#c7ddea}
+.mapSelection [data-atlas=land]{border:1px solid #dbc38e8c;background:#29475c;color:#ffedc1}
+.mapSelection [data-atlas=land]:hover{background:#426580}
+.mapIndex .mapFilters button{padding:4px 0}
+.mapIndex .mapFilters button svg{display:inline-block;vertical-align:middle;width:19px;height:19px;margin:0 3px 0 0}
+.mapTip{pointer-events:none;max-width:90%;font-size:13px}
+@media(max-width:720px),(max-height:580px){
+ .mapIndex .mapFilters button svg{display:block;width:16px;height:16px;margin:0 auto 1px}
+ .mapIndex .mapFilters button{padding:2px 0}
+ .mapSelection{padding:8px}.mapSelection p{margin:2px 0;line-height:1.3}
+ .mapSelection button{margin-top:5px}
+}
+@media(max-width:670px) and (orientation:portrait){
+ .mapIndex .mapFilters{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .mapIndex .mapFilters button svg{display:inline-block;width:14px;height:14px;vertical-align:middle;margin:0 2px 0 0}
+}
