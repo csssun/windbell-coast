@@ -1,5 +1,6 @@
+import {refine} from './atelier.js'
 import {profilesMM} from './profiles.js'
-import * as T from 'three'
+import * as T from './three.js'
 
 const {sin,cos,PI,abs,max,min}=Math, tau=PI*2
 const shade=(color,s)=>new T.Color(color).multiplyScalar(s)
@@ -25,7 +26,7 @@ const colors=[
  [0xc19cd8,0x5c278d,0x231333,0xe386ff,0x844b91,4,1]
 ]
 
-export function makeHero(slot=0){
+export function makeHero(slot=0,baseMesh=false){
  const id=[0,1,4,5,2,3,6,7,8,9,12,13,10,11,14,15][slot]
  const [hair,accent,dark,gem,cloth,style,cut]=colors[id]||colors[0]
  const male=cut===1,skin=id===10?0x7168bc:id===2?0xbb6b3d:[9,11].includes(id)?0xdb916d:0xffe3d6,root=new T.Group()
@@ -40,6 +41,7 @@ export function makeHero(slot=0){
    const m=new T.Bone(); m.name=name;m.position.set(x,y,z);parent.add(m);bones.push(m);return m
  }
  function emit(object,tag) {
+   if(!baseMesh)refine(P,tag,slot)
    let geometry=new T.BufferGeometry()
    geometry.setAttribute('position',new T.Float32BufferAttribute(P,3))
    geometry.setAttribute('color',new T.Float32BufferAttribute(C,3))
@@ -160,7 +162,11 @@ export function makeHero(slot=0){
   const wave=(a,t)=>.54*sin(17*a+7*t)+.29*sin(29*a-11*t)+.17*sin(46*a-3*t)
   function bodice(a,t,d=0){
    const p=200*min(.999999,max(t,0)),i=Math.floor(p),l=contour[i],r=contour[i+1],k=p-i
-   const crease=.003*wave(a,t)*sin(t*PI)**2
+   const side=abs(sin(a)),front=max(0,cos(a))
+   // Diagonal tension from the belt and the underarm. All facings use the same surface.
+   const pull=sin(67*t-11*side+sign*sin(a)*3)*Math.exp(-((t-.39)**2)*48)
+   const clavicle=.0036*front**3*sin(PI*min(1,side*1.53))*Math.exp(-((t-.893+.042*side)**2)*1400)
+   const crease=(.003*wave(a,t)+.0038*pull)*sin(t*PI)**2+clavicle
    const x=(r.x-l.x)*k+l.x,z=(r.y-l.y)*k+l.y,shift=(r.z-l.z)*k+l.z
    const arch=male?0:.009*Math.exp(-(((t-.66)*9)**2+((abs(sin(a))-.44)*4)**2))
    return [sin(a)*(x+d+crease),.963+t*.443,shift-cos(a)*(z+arch+d+crease)]
@@ -270,6 +276,21 @@ export function makeHero(slot=0){
   if(style===3||style===1)for(let j=0;j<5;j++){
     const t=.227+.066*j
     oval(...bodice(0,t,.007),.005,.005,.004,gilt,0,11,6)
+  }
+  // Soutache: interlaced ribbons with a raised metallic edge and a silk core.
+  for(const side of [-1,1]){
+    const turns=2+slot%3, offset=.12*festival
+    for(const twist of [-1,1])grid(6,72,panel,(u,t,i)=>{
+      const wave=t*PI*turns+offset
+      const a=side*(.91+.23*t+.107*twist*sin(wave)+.045*(u-.5))
+      const h=.16+.48*t
+      const d=.009+.002*twist*cos(wave)+.0016*sin(PI*u)
+      return [...bodice(a,h,d),i===0||i===6?gilt:i===1?light:blend(edge,panel,.5)]
+    })
+    for(let j=1;j<=turns;j++){
+      const t=(j-.5)/turns
+      oval(...bodice(side*(.91+.23*t),.16+.48*t,.011),.004,.009,.004,j%2?jewel:gilt,-side*.32,10,6)
+    }
   }
   const pivot=style===0?.704:style===3?.54:style===2?.648:.683
   const [x,y,z]=bodice(0,pivot,.015)
@@ -482,7 +503,9 @@ export function makeHero(slot=0){
    function femur(y,a,d=0){
     const [,w,r,z]=sample(thighRows,y)
     const turn=s*.005*sin(y*11.5),swelling=.003*sin(a*s+.5)*cos((y+.2)*21)
-    return [turn+(w*wide+d+swelling)*sin(a),y,z+(r*wide+d)*cos(a)]
+    const quad=.004*max(0,-cos(a+s*.47))**5*Math.exp(-((y+.236)**2)*125)
+    const knee=.0036*max(0,-cos(a))**8*Math.exp(-((y+.382)**2)*950)
+    return [turn+(w*wide+d+swelling+quad)*sin(a),y,z+(r*wide+d+quad+knee)*cos(a)]
    }
    const shadeLeg=(a,t,knee)=>{
       const edge=.745+.23*(1-cos(a))*.5+.08*sin(a*2)
@@ -600,7 +623,8 @@ export function makeHero(slot=0){
    grid(32,45,elbow,(u,v)=>{
     const y=-.299+v*.355,a=u*tau,[,w,d,z]=sample(upperRows,y)
     const dye=opera?(y>gloveTop?skin:glove):y>-.068?(cap===0?skin:sleeveTone):elbow
-    return [w*sin(a),y,d*cos(a)+z,shade(dye,.89-.09*cos(a)+.06*sin(3*a))]
+    const muscle=.003*max(0,-cos(a+s*.32))**4*Math.exp(-((y+.166)**2)*290)
+    return [(w+muscle)*sin(a),y,(d+muscle)*cos(a)+z,shade(dye,.89-.09*cos(a)+.06*sin(3*a))]
    })
    const depth=[.108,.155,.197,.255,.089][cap]
    if(opera){
@@ -742,7 +766,9 @@ export function makeHero(slot=0){
      -.9*gauss(u/4,(v-tipY+11)/8)
    const lips=lipVol*(gauss(u/lipW,(v-lipY+3)/4.8)+.78*gauss((u-5)/(lipW*.72),(v-lipY-4)/4))
      -1.25*gauss(u/16,(v-lipY+12)/4)+2*gauss(u/23,(v-lipY+23)/11)
-   return (nose+cheek+orbit+lips)*.001
+   const philtrum=-.62*gauss(u/2.6,(v-lipY-8)/5)
+   const lidRoll=1.65*gauss((u-spacing)/31,(v-eyeY*1000+opening+3)/5)
+   return (nose*.93+cheek+orbit+lips+philtrum+lidRoll)*.001
  }
  function skull(y){
    let b=1
@@ -810,6 +836,15 @@ export function makeHero(slot=0){
     let [x,,lo]=almond(.21+.79*t)
     return [x,lo-.0022*v*sin(t*PI),Z,blend(skin,0x53182e,.28+.62*t)]
    },s>0))
+   // Waterline and tapering lower lashes, bound to the blinking lid.
+   paintEye(.0036,()=>grid(36,2,white,(t,h)=>{
+     const [x,,lo]=almond(.13+.72*t)
+     return [x,lo+.0013*h*sin(PI*t),Z,blend(0xe58b87,white,.73*sin(PI*t))]
+   },s<0))
+   for(let k=0;k<3;k++)paintEye(.0038,()=>grid(7,1,0x562e41,(t,h)=>{
+     const [x,,lo]=almond(.76+k*.067)
+     return [x+s*(.004*t+.0018*h*(1-t)),lo-.004*t*(1-.15*k),Z]
+   }))
    const liner=blend(0x1e162b,hair,.015)
    paintEye(.007,()=>grid(56,5,liner,(u,v)=>{
     const t=u*1.16,[x,hi]=almond(min(t,1)),tail=max(t-1,0)/.16
@@ -831,19 +866,24 @@ export function makeHero(slot=0){
    const spokes=15+(slot%5)*2
    paintEye(.0046,()=>grid(104,25,eye,(u,r)=>{
      const a=u*tau,h=cos(a),b=sin(a)
-     const fiber=.62+.19*cos(spokes*a+2*r)+.16*sin(37*a-r*3)
+     const fiber=.72+.19*cos(spokes*a+2*r)+.16*sin(37*a-r*3)
      const lit=max(0,-h*r)
      const tint=blend(eye,glint,min(.96,lit*1.37*fiber))
      const base=blend(tint,0x201431,.86*min(1,max(0,.26+h*r*1.45)))
      const edge=max(0,min(1,(r-.86)*7))
      const rim=blend(base,0x23142e,edge)
-     const pupil=min(1,max(0,(.405+.055*cos(2*a)+.015*sin(9*a)-r)*18))
+     const pupil=min(1,max(0,(.405+.055*cos(2*a)+.052*cos((4+slot%4)*a)-r)*18))
      return [X+irisW*r*b,y+.0009+irisH*r*h,Z-.013*(1-r*r),blend(rim,0x21152c,pupil)]
    },true))
    function gleam(x,v,w,h,c){
     paintEye(.006,()=>oval(X+x*irisW,y+v*irisH,Z-.014,w*irisW,h*irisH,.002,c,-.32,14,7))
    }
-   gleam(-.43,.39,.214,.19,white)
+   // A bright four-point reflection with small satellites.
+   paintEye(.0064,()=>grid(40,3,white,(u,r)=>{
+     const a=tau*u,k=r*(.12+.19*max(0,cos(4*a))**5)
+     return [X+irisW*(-.41+k*cos(a)),y+irisH*(.37+k*sin(a)),Z-.013]
+   }))
+   gleam(-.43,.39,.14,.13,white)
    gleam(-.16,.51,.083,.069,white)
    gleam(.51,-.35,.085,.102,white)
    for(let j=0;j<7;j++){
@@ -858,7 +898,7 @@ export function makeHero(slot=0){
    emit(iris,'iris').position.y=-.161
    paintEye(.0016,()=>grid(28,4,blend(hair,0x311627,.58),(t,h)=>{
      const arch=.001*(ridge+curve*sin(2.78*t)+slope*t+asym*s*(1-t))
-     return [s*(center-.035+.075*t),arch+(h-.5)*weight*.001*(1-t**2)**.68,-.149-.006*sin(h*PI)]
+     return [s*(center-.035+.075*t),arch+(h-.5)*weight*.001*max(0,sin(PI*t**.72))**.53,-.149-.006*sin(h*PI)]
    },s>0))
  }
  // The nose bridge and lip planes are continuous with the facial mesh.
@@ -932,7 +972,24 @@ export function makeHero(slot=0){
      if(fold&&(abs(sin(a))>.95||j===M-2||j===2||j===M-5&&abs(sin(a))<.6))c=new T.Color(gold)
      return [x+cos(t)*f+sin(t)*b,y,z-sin(t)*f+cos(t)*b,c]
    },true)
-   if(headHair)for(let i=begin;i<I.length;i++)if((I[i]-first)%(N+1)===N)I[i]-=N
+   // Draw tapering filaments on the two faces of the swept lock.
+   // Use ring vertices so that secondary strands inherit the lock's twist.
+   if(headHair && w>.016 && points.length>=4){
+     for(const side of [0,N/2])for(const lane of [-1,0,1]){
+       const col=lane===0?blend(base,white,.24):shade(base,.42)
+       const idx=(side+N+lane*3+Math.round(sin(phase)))%N
+       grid(1,M,col,(u,v,i,j)=>{
+         const at=k=>3*(first+j*(N+1)+(idx+k+N)%N)
+         const width=(lane?.00063:.00116)*max(0,sin(PI*v))**.67
+         const out=verts[j].clone().fromArray(P,at(0)).sub(verts[j]).normalize()
+         const tangent=new T.Vector3().fromArray(P,at(1)).sub(new T.Vector3().fromArray(P,at(-1))).normalize()
+         const lift=.0003+.006*max(0,sin(PI*v))**2*v*(lane===1?1:.06)
+         const p=new T.Vector3().fromArray(P,at(0)).addScaledVector(out,lift).addScaledVector(tangent,(2*u-1)*width)
+         return [p.x,p.y,p.z,blend(col,tip,v**4)]
+       })
+     }
+   }
+   if(headHair)for(let i=begin;i<begin+N*M*6;i++)if((I[i]-first)%(N+1)===N)I[i]-=N
  }
  // Crown patterns follow the roster rather than the pigment index.
  {
@@ -1012,6 +1069,14 @@ export function makeHero(slot=0){
     path.push([x+s*(.009+.034*f),h,h<0?-.212:-.099+.029*k])
     strand(path,.032+.006*sin(slot+k),.021,-s*.72,k%2?hair:tint)
     if(!k||k===3)strand(path.map(([u,y,v],i)=>[u+.013*s+.008*sin(i),y+.009,v-.016]),.0048,.003,-s*.5,tint,gem)
+   }
+   // Loose temple locks separate from the silhouette and curve back at the ends.
+   for(let j=0;j<4;j++){
+     const f=sin(slot*1.7+j*2.3+s),x=.185+j*.004
+     strand([[s*.096,.35,-.081],[s*.166,.282,-.072+j*.016],
+       [s*(x+.014*f),.18,-.068+j*.017],[s*(x+.017),.112+.016*f,-.051+j*.017],
+       [s*(x+.009*f),.045+.034*f+(short?.045:0),-.081+j*.019]],
+       .0015+j*.00046,.001,-s*.42,j%2?tint:hair,hue)
    }
    const count=s*parting>0?4:6
    for(let j=0;j<count;j++){
@@ -1462,7 +1527,7 @@ export function makeHero(slot=0){
    ribbons(t,move,cast+float,drift,lift)
    mane(t,move,cast+float,drift*.71-.08*facing,lift*.81)
  }
- root.userData.animate(0)
+ if(!baseMesh)root.userData.animate(0)
  return root
 }
 

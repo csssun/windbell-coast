@@ -85,7 +85,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
     b.onclick=()=>{
      if(i===4){
       analysisView=!analysisView
-      if(!portrait){portrait=true;distance=.245;angle=0;tilt=.025}
+      if(!portrait){portrait=true;distance=.186;angle=0;tilt=.025}
       updateView()
       return
      }
@@ -94,7 +94,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
      portrait=i===3
      angle=[0,Math.PI*.5,Math.PI,.19][i]
      tilt=portrait?.05:.01
-     distance=portrait?.245:1.04
+     distance=portrait?.186:1.04
     }
     views.appendChild(b)
    }
@@ -109,7 +109,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
    drag=[e.clientX,e.clientY]
   }
   lens.onpointerup=lens.onpointercancel=()=>drag=null
-  lens.onwheel=e=>{distance=T.MathUtils.clamp(distance+e.deltaY*.00085,isMob?.46:.245,1.55);e.preventDefault()}
+  lens.onwheel=e=>{distance=T.MathUtils.clamp(distance+e.deltaY*.00085,isMob?.46:.186,1.55);e.preventDefault()}
  }
  function play(k){
   if(isMob&&k!==0&&(model<14||k!==1))return
@@ -151,7 +151,7 @@ export function showcase(renderer,panel,names,species,tints,enemies,spots,lv,rar
   if(!isMob && distance<1){
    const head=object.getObjectByName('head')
    const face=head.localToWorld(new T.Vector3(0,.154,-.043))
-   center.lerp(face,Math.min(1,(1-distance)/.755)*(1-wide))
+   center.lerp(face,Math.min(1,(1-distance)/.814)*(1-wide))
   }
   cam.position.set(Math.sin(a)*d*Math.cos(v),Math.sin(v)*d,Math.cos(a)*d*Math.cos(v)).add(center)
   cam.lookAt(center);cam.updateProjectionMatrix()
