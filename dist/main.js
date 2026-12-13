@@ -169,9 +169,9 @@ function nearestAction(){
 }
 let idle=0,slot=3,interact=null,animTime=0
 function changeRoom(i){
- close();yaw=adv.switchRoom(i,hero);pitch=i>=0?.115:.057
+ const outside=adv.locations.get('x'+adv.room)?.title;close();yaw=adv.switchRoom(i,hero);pitch=i>=0?.115:.057
  dy=run=pace=surge=combatFocus=casting=0;airborne=false;keys={};near=interact=null
- $('#open').hidden=true;note(adv.name||'云栖镇');chime(349,.66);chime(523,.48,.075)
+ $('#open').hidden=true;note(adv.name||outside||'云栖镇');chime(349,.66);chime(523,.48,.075)
 }
 function use(){
  const a=nearestAction()

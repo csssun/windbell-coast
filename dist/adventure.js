@@ -1,3 +1,4 @@
+import {halls,staff,benches} from './halls.js'
 import {outposts,regionOf} from './errands.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
@@ -102,7 +103,7 @@ function instrument(scene,a,i,cpu){
  return t=>{spindle.position.y=1.65+.066*sin(t*1.7+i);spindle.rotation.y=.51*t+i}
 }
 export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,data,save,enemies,boxes}){
- const story=chronicle(data,save),locations=new Map(),interiors=[],roomFile=await new GLTFLoader().loadAsync('rooms.glb')
+ const story=chronicle(data,save),locations=new Map(),interiors=[],[roomFile,annex]=await Promise.all(['rooms.glb','halls.glb'].map(path=>new GLTFLoader().loadAsync(path)))
  const {makeNPC}=await import('./npc.js')
  let room=-1,focus=null,chosen=-1,viewQuest=story.s.track
  function add(key,title,x,z,inside=-1,obj=null){
@@ -112,8 +113,16 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
   locations.set(key,marker)
   return marker
  }
+ function place(key,x,z){
+   const o=annex.scene.getObjectByName(key).clone()
+   o.position.set(x,land.floorY(x,z),z)
+   o.userData.fixed=true;o.userData.cpuDistance=90
+   o.receiveShadow=o.castShadow=true
+   scene.add(o)
+   return o
+ }
  for(let [i,[name,key,x,z,angle,scale]] of shops.entries()){
-  const room=new T.Scene(),mesh=roomFile.scene.getObjectByName(key)
+  const room=new T.Scene(),mesh=(i<3?roomFile:annex).scene.getObjectByName(key)
   room.userData.indoor=true;room.name=key;room.background=new T.Color(0x483a32)
   mesh.userData.fixed=true
   mesh.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.material.side=T.DoubleSide;o.material.roughness=.78}})
@@ -122,13 +131,39 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
   for(let [u,y,w,l,c] of [[0,3.7,.2,17,0xffdc94],[-2.6,3.1,-1.7,9,0xffc57a],[2.6,3.1,1.7,11,0xffe6b7],[2.6,2.5,-1.7,6,0xaccfff]]){
    let light=new T.PointLight(c,l,9,2);light.position.set(u,y,w);room.add(light)
   }
+  if(i<3){
+   const desks=annex.scene.getObjectByName('Desk'+i)
+   desks.scale.set(.68,1,.68);desks.userData.fixed=true
+   room.add(desks)
+  }else{
+   place(key+'Gate',x,z)
+   place(key+'Site',x-3.7,z+6)
+   const site=add('b'+(9+i),halls[i-3][7],x-3.7,z+6)
+   site.note=halls[i-3][8]
+   for(const [dx,dz] of [[3.7,4],[3.9,6.25],[2.35,6.65],[-3.95,2],[-4,0],[3.98,-.8]]){
+    place(key+'Bed',x+dx,z+dz)
+   }
+   // Uneven paving follows the actual terrain in both render modes.
+   const path=new T.InstancedMesh(new T.CylinderGeometry(.5,.55,.14,7),
+    new T.MeshStandardMaterial({color:[0xb9ad92,0xb88360,0x989eb8][i-3]}),18)
+   for(let j=0;j<18;j++){
+    const u=x+(j%2-.5)*.96+.12*sin(j),v=z+3.58+.55*Math.floor(j/2)
+    const m=new T.Matrix4().makeScale(1.08,1,.64)
+    m.setPosition(u,land.floorY(u,v)-.043,v);path.setMatrixAt(j,m)
+   }
+   path.receiveShadow=true;path.computeBoundingSphere();scene.add(path)
+  }
+  for(const j of [0,1]){
+   const a=add('b'+(2*i+j),benches[i][2*j],(j?1:-1)*(i<3?1.66:3.5),i<3?.75:1.1,i)
+   a.note=benches[i][2*j+1]
+  }
   interiors.push(room)
   let entry=add('d'+i,name,x+sin(angle)*scale*3.65,z+cos(angle)*scale*3.65)
   entry.yaw=angle
   entry.out=ready(x+sin(angle)*(3.13*scale+2.8),z+cos(angle)*(3.13*scale+2.8),.53)
-  add('x'+i,'返回云栖镇',0,4.68,i)
+  add('x'+i,'返回'+(shops[i][6]||'云栖镇'),0,4.68,i)
  }
- for(let [i,x,z,j] of [[0,-1.9,32.2,-1],[1,0,-1.85,0],[2,0,-1.85,1],[3,0,-1.85,2],[4,-19,72,-1],[5,-43,12,-1],...outposts]){
+ for(let [i,x,z,j] of [[0,-1.9,32.2,-1],[1,0,-1.85,0],[2,0,-1.85,1],[3,0,-1.85,2],[4,-19,72,-1],[5,-43,12,-1],...outposts,...staff]){
    let actor=travelerNPC(makeNPC,i),a=add('n'+i,people[i][0],x,z,j,actor)
    actor.userData.npc=true;actor.userData.cpuDistance=29
    actor.position.copy(a.p);(j===-1?scene:interiors[j]).add(actor)
@@ -176,7 +211,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
    label.hidden=true
    if(!inRange&&!primary||focus)continue
    if(!primary&&d<1.1)continue
-   let p=a.p.clone();p.y+=a.obj?2.06:a.key[0]==='l'?2.95:2.6;p.project(camera)
+   let p=a.p.clone();p.y+=a.note?1.65:a.obj?2.06:a.key[0]==='l'?2.95:2.6;p.project(camera)
    if(p.z<0||p.z>1||abs(p.x)>.94||p.y>.92||p.y<-.8)continue
    label.hidden=false;label.className=primary?'primary':available?'available':''
    label.style.left=(p.x+1)*50+'%';label.style.top=(1-p.y)*50+'%'
@@ -197,6 +232,13 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  }
  function wall(x,z,y=0,cam=false){
   if(room<0)return false
+  if(room>=3){
+   const pad=cam?.16:.36
+   return abs(x)>4.92-pad||z>5.13-pad||z< -2.62+pad||
+    (abs(abs(x)-3.5)<.75+pad&&abs(z-1.1)<.51+pad&&(!cam||y<2))||
+    (cam&&(y>4.65||y<.16))
+  }
+  if(abs(x)>1.16-(cam?.1:.28)&&abs(z-.75)<.62&&(!cam||y<1.75))return true
   if(cam)return abs(x)>3.45||abs(z)>4.23||y>4.25||y<.16||abs(x)>2&&y<2.4||z<-2.92&&y<2.65
   return abs(x)>1.69||z< -2.61||z>3.66
  }
@@ -208,7 +250,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
    const prev=room;room=n
    let yaw=0
    if(n>=0){
-    interiors[n].add(hero);pos.set(-1.08,0,.25)
+    interiors[n].add(hero);pos.set(0,0,n>=3?2.78:1.65)
     const visited=data.rooms??=[];if(!visited.includes(n)){visited.push(n);save()}
    }else if(prev>=0){
      let a=locations.get('d'+prev);scene.add(hero);pos.copy(a.out);yaw=a.yaw+PI
@@ -221,7 +263,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  }
  function prompt(a){
   if(!a)return ''
-  let labels={d:'进入',n:'交谈 · ',l:'调查',x:''}
+  let labels={b:'查看 · ',d:'进入',n:'交谈 · ',l:'调查',x:''}
   return labels[a.key[0]]+a.title
  }
  // Speech normally advances its first button. Let a focused option or a
@@ -237,7 +279,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  },true)
  function dialogue(a,i=-1){
   focus=a;chosen=i
-  let n=+a.key.slice(1),who=a.obj?people[n]:[a.title,'调查',['铜盘上刻着星座的名字，镜筒朝着北方。','蓝色晶体发出低沉的回响。','微风吹过金铃，铃下是一层细砂。'][n]??relics[n][3]]
+  let n=+a.key.slice(1),who=a.note?[a.title,'调查',a.note]:a.obj?people[n]:[a.title,'调查',['铜盘上刻着星座的名字，镜筒朝着北方。','蓝色晶体发出低沉的回响。','微风吹过金铃，铃下是一层细砂。'][n]??relics[n][3]]
   let choices=story.entries(a.key),current=i>=0?story.detail(i,a.key):null
   const pending=tales.findIndex((_,j)=>!story.locked(j)&&story.current(j)?.[0]===a.key&&!story.can(j))
   let say=current?.[2]??(pending>=0?'还差一点，等你回来再聊吧。'+story.goal(pending):who[2])
@@ -278,7 +320,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  }
  function routeFor(i){
    const r=story.route(i)
-   if(['n1','n2','n3'].includes(r))return +r[1]-1
+   if(locations.has(r))return locations.get(r).inside
    return -1
  }
  // Journal survey buttons select one of several open routes. The existing
@@ -322,7 +364,7 @@ export async function adventure({scene,cpu,pos,camera,land,ready,action,icon,dat
  function summary(){
   let i=story.s.track,target=relevant(i)
   if(!target)return ['海岸漫游','任务已完成 · 宝箱 '+data.looted.length+'/'+boxes.length]
-  let desc=target.key.startsWith('d')?'进入'+target.title:target.key.startsWith('x')?'返回云栖镇':story.goal(i)
+  let desc=target.key.startsWith('d')?'进入'+target.title:target.key.startsWith('x')?target.title:story.goal(i)
   return [tales[i].title,desc+' · '+Math.ceil(dist(target.p,pos))+' m']
  }
  function symbols(ctx,s,big){
