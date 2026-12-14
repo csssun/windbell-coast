@@ -3,10 +3,10 @@ import {chronicle,tales,localities,relics,people,places} from './dist/chronicle.
 import {regions,outposts} from './dist/errands.js'
 const campaign=tales.map((t,i)=>t.main?i:null).filter(i=>i!=null)
 assert.deepEqual(campaign,[0,5,6,7,14,15,16,17,18,29,30,31,32])
-assert.equal(people.length,28)
+assert.equal(people.length,67)
 assert.equal(relics.length,36)
 assert.equal(outposts.length,22)
-assert.equal(tales.length,42)
+assert.equal(tales.length,73)
 let saves=0
 const save=()=>saves++
 const fresh={money:0,xp:0,looted:[]}
@@ -103,4 +103,4 @@ assert.ok(migrated.advance(35,'n23'))
 assert.ok(migrated.advance(35,'n27'))
 assert.equal(migrated.advance(35,'n9'),'')
 assert.deepEqual(migrated.record(35,1),['n27'])
-console.log('Expedition complete: 13 chapters, 29 side quests, hunts, puzzles, alternate routes, migration and reloads',saves)
+console.log('Expedition complete: 13 chapters, 60 side quests, hunts, puzzles, alternate routes, migration and reloads',saves)

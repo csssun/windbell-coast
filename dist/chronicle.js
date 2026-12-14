@@ -1,3 +1,6 @@
+import {districts} from './districts.js'
+import {registerVoyages} from './voyages.js'
+import {registerHalls} from './halls.js'
 import {stations} from './provinces.js'
 import {regions,regionOf,wardens,chapters,devices} from './errands.js'
 // A step is committed only by a conversation choice, a site interaction, or
@@ -64,6 +67,9 @@ for(let r=0;r<regions.length;r++){
 }
 tales[0].main=true
 tales.push(...chapters)
+registerHalls(people,shops,tales,localities)
+shops.push(...districts)
+registerVoyages(people,shops,tales,localities)
 export function chronicle(data,save){
  const s=data.story??={steps:[],track:0,forest:0}
  // Extend old save files in-place. Never reorder or reissue old rewards.

@@ -169,9 +169,9 @@ function nearestAction(){
 }
 let idle=0,slot=3,interact=null,animTime=0
 function changeRoom(i){
- close();yaw=adv.switchRoom(i,hero);pitch=i>=0?.115:.057
+ const outside=adv.locations.get('x'+adv.room)?.title;close();yaw=adv.switchRoom(i,hero);pitch=i>=0?.115:.057
  dy=run=pace=surge=combatFocus=casting=0;airborne=false;keys={};near=interact=null
- $('#open').hidden=true;note(adv.name||'云栖镇');chime(349,.66);chime(523,.48,.075)
+ $('#open').hidden=true;note(adv.name||outside||'云栖镇');chime(349,.66);chime(523,.48,.075)
 }
 function use(){
  const a=nearestAction()
@@ -183,7 +183,7 @@ function use(){
   if(field.strike(a)){casting=.44;slot=3;shake=.026}
   return
  }
- if(a.key[0]==='d')return changeRoom(+a.key[1])
+ if(a.key[0]==='d')return changeRoom(+a.key.slice(1))
  if(a.key[0]==='x')return changeRoom(-1)
  unlockView();state='speech';keys={};padX=padY=0;$('#hud').style.visibility='hidden'
  $('#toast').style.opacity=0;adv.open(a);chime(687,.18)

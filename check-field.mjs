@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {registerHooks} from 'node:module'
@@ -17,8 +18,9 @@ const {adventure}=await import('./dist/adventure.js')
 const {GLTFLoader}=await import('./dist/GLTFLoader.js')
 // Load the same town collision meshes as the game, without an HTTP server.
 globalThis.self=globalThis
+globalThis.fetch=async url=>new Response(await readFile(fileURLToPath(url)))
 globalThis.window={addEventListener(){}}
-globalThis.document={createElement:()=>({}),querySelector:()=>({append(){},addEventListener(){}})}
+globalThis.document={body:{classList:{toggle(){}}},createElement:()=>({}),querySelector:()=>({append(){},addEventListener(){}})}
 GLTFLoader.prototype.loadAsync=async function(file){
  const bytes=await readFile(new URL('./dist/'+file,import.meta.url))
  return this.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
@@ -41,9 +43,10 @@ for(const cpu of [true,false]){
   return new T.Vector3(x,ground(x,z),z)
  }
  const boxes=caches.map(([x,z])=>({p:ready(x,z,.85)}))
- const enemies=spawns.map(([x,z])=>({home:ready(x,z)}))
+ const enemies=spawns.map(([x,z])=>({bar:{},home:ready(x,z)}))
  const data={looted:[],field:{}}
- const adv=await adventure({scene,cpu,land,ready,data,save(){},boxes,enemies})
+ const pos=new T.Vector3()
+ const adv=await adventure({pos,scene,cpu,land,ready,data,save(){},boxes,enemies})
  const nodes=fieldSites(land,spots,adv,boxes,enemies,gameNames,data)
  assert.equal(nodes.length,108)
  assert.equal(new Set(nodes.map(n=>n.id)).size,108)
@@ -84,6 +87,40 @@ for(const cpu of [true,false]){
   }
   assert.fail('Unreachable '+label+' from '+area+' at '+[a,b])
  }
+ // Walk from each region hub, then flood-fill each room using the gameplay
+ // collision and nearest-interaction functions (including competing prompts).
+ for(let i=0;i<14;i++){
+  const door=adv.locations.get('d'+i)
+  if(i>=3){
+   reach(i<6?i+6:i-5,door.out.x,door.out.z,'route '+door.title)
+   pos.copy(door.out)
+   assert.equal(adv.nearest(),door)
+   const site=adv.locations.get('b'+(i<6?i+9:31+5*(i-6)))
+   reach(i<6?i+6:i-5,site.p.x,site.p.z,site.title)
+   pos.copy(site.p);pos.z+=1.85
+   assert.ok(clear(pos.x,pos.z,land.floorY(pos.x,pos.z)))
+   assert.equal(adv.nearest(),site)
+  }
+  const hero=new T.Group()
+  adv.switchRoom(i,hero)
+  const targets=new Set([...adv.locations.values()].filter(a=>a.inside===i))
+  assert.equal(targets.size,8)
+  const start=pos.clone(),queue=[[0,0]],seen=new Set()
+  while(queue.length&&targets.size){
+   const [u,v]=queue.pop(),key=u+','+v
+   if(seen.has(key))continue
+   seen.add(key)
+   pos.set(start.x+u*.1,0,start.z+v*.1)
+   if(adv.wall(pos.x,pos.z)||adv.occupied(pos.x,pos.z))continue
+   targets.delete(adv.nearest())
+   queue.push([u+1,v],[u-1,v],[u,v+1],[u,v-1])
+  }
+  assert.deepEqual([...targets].map(a=>a.title),[],door.title)
+  adv.switchRoom(-1,hero)
+  assert.ok(pos.equals(door.out))
+  scene.remove(hero)
+ }
+ console.log('14 halls: 112 reachable prompts and 11 field stations, CPU =',cpu)
  for(const {id,p,area} of nodes){
   assert.ok(p.y>=.65&&!land.blocked(p.x,p.z,-50,1.2),id)
   reach(area,p.x,p.z,id)

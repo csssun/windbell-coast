@@ -375,5 +375,6 @@ def workshop():
     xx=x+R.uniform(-.151,.151)
     tube(alt([wine,blue,sage,gold][i%4]),(x,-3.35,1.24),(xx,-3.23+.03*i,2.11+R.uniform(-.31,.31)),.052,n=10)
  done('Workshop')
-tavern();archive();workshop()
-bpy.ops.export_scene.gltf(filepath=root+'/dist/rooms.glb',export_format='GLB',export_vertex_color='ACTIVE',export_animations=False)
+if __name__=="__main__":
+ tavern();archive();workshop()
+ bpy.ops.export_scene.gltf(filepath=root+'/dist/rooms.glb',export_format='GLB',export_vertex_color='ACTIVE',export_animations=False)

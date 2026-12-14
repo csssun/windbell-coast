@@ -120,7 +120,7 @@ export function atlas({ground,road,land,spots,data,adv,boxes,enemies,species,pos
   for(const b of boxes)if(!data.looted.includes(b.i))pins.push({kind:'chest',name:b.pass?b.pass.name+' · 行旅宝箱':['铜纹宝箱','银辉宝箱','星耀宝箱'][b.type],item:b.pass?[b.pass.from,b.pass.to].map(r=>materials[regionMaterial(r)]).join(' / '):null,x:b.p.x,z:b.p.z})
   for(const a of adv.locations.values()){
    const marker=a.inside===-1?a:adv.locations.get('d'+a.inside)
-   const kind={n:'npc',l:'site',d:'door'}[a.key[0]]
+   const kind={n:'npc',l:'site',b:'site',d:'door'}[a.key[0]]
    if(kind)pins.push({kind,name:a.title,x:marker.p.x,z:marker.p.z,door:marker.key[0]==='d'?+marker.key.slice(1):null,n:+a.key.slice(1)})
   }
   if(target)pins.push({kind:'quest',name:target.title,x:target.p.x,z:target.p.z,door:target.key[0]==='d'?+target.key.slice(1):null})
