@@ -19,7 +19,7 @@ def build(c):
         (55,-28,443,299,'halo'),
         (0,16,202,120,'knot'),
         (5,0,223,156,'twins'),
-        (40,28,306,123,'lotus'),
+        (40,28,185,84,'crop'),
         (-21,-10,245,197,'braid'),
         (-57,36,155,74,'flame'),
         (-78,28,615,340,'wave'),
@@ -27,7 +27,7 @@ def build(c):
         (48,-24,205,162,'bolt'),
         (-30,18,147,71,'crest'),
         (24,-38,212,169,'wing'),
-        (0,-12,420,206,'moon')][k]
+        (0,-12,207,121,'moon')][k]
     def section(name,path,direction,width,depth,col,bone=H,n=14,shine=True,end=.0):
         # Cubic spine in millimeters. Local coordinate v points toward the light-facing surface.
         ctrl=[Vector(t)*.001 for t in path]
@@ -178,72 +178,82 @@ def build(c):
              (x*171,y*185+53,1620+v),(x*132,y*165+93,1546+v),(x*22,201,1585)],
             (x,y,0),34,18,tone[(i+2*k)%5],n=20)
     # Broad swept fringe, split contour locks and fine strands.
-    sign=1 if part>=0 else -1
-    if k==0:sign=1
+    # Front elevation, in sculpt millimetres. Each central lock is drawn
+    # through the brow bend, the tip and the tip height relative to the eyes.
+    # Outer locks can break the silhouette. The long inner tips travel between
+    # the sockets, with the eyelash clearance derived from each portrait.
+    inner=[
+        ((-51,-69,35), (  9,  2,  4), ( 43, 62,40)), # wind
+        ((-44,-56,31), ( 12,  2, -6), ( 53, 73,37)), # flame
+        ((-40,-33,40), (  6, -7,  8), ( 39, 25,29)), # stars
+        ((-39,-56,30), (-10,  9, 10), ( 50, 72,32)), # wolf
+        ((-35,-15,19), ( -4,  7, -3), ( 37, 19,24)), # halo
+        ((-35,-59,25), (  8, -4, -7), ( 44, 65,29)), # knot
+        ((-29,-12,25), (  0,  6,  4), ( 30, 18,23)), # twins
+        ((-39,-62,33), ( 11, -6, -9), ( 45, 79,28)), # crop
+        ((-27,-46,31), ( -5,  6, -3), ( 36, 56,31)), # braid
+        ((-76,-89,34), (-52,-10,  7), ( 50, 19,18)), # parted flame
+        ((-43,-68,29), (  8,-12,  3), ( 45, 62,28)), # wave
+        ((-52,-80,32), ( 14,-10,  4), ( 48, 73,38)), # sun
+        ((-58,-92,30), ( 22,-10, -3), ( 64, 90,39)), # bolt
+        ((-31,-17,20), (  4,  6, -7), ( 35, 19,17)), # crest
+        ((-36,-57,32), ( -5, 10, -5), ( 43, 61,28)), # wing
+        ((-48,-65,32), (  8,-20,-14), ( 56, 74,36))  # moon
+    ][k]
+    sep,wide,ez,rise,op=c.faceinfo[:5]
+    limit=sep+wide+9
     for j in [0,6,1,5,2,4,3]:
         a=j-3
         w=abs(a)/3
-        top=abs(part)*.71+a*9
-        x=[-122,-103,-49,-11,48,95,140][j]+8*sin(k+j)
-        curl=18*sin(j*1.32+k)
-        u=[-121,-88,-46,14,51,97,138][j]+curl
-        z=[1528,1589,1615,1582,1621,1599,1547][j]+10*sin(k+j)
-        if k==0:
-            x=[-105,-73,-28,-24,54,111,125][j]
-            u=[-123,-109,-57,9,46,90,137][j]
-            z=[1526,1611,1621,1592,1624,1604,1521][j]
-        if k==10:
-            u=[-135,-102,-71,-37,48,113,149][j]
-            x=[-103,-75,-38,16,79,115,127][j]
-            z=[1520,1592,1617,1622,1639,1589,1538][j]
-        if k in (9,13,1,4):z+=12*(1-w)
-        if j in (1,2,4,5):z=max(z,1612+6*sin(k+j))
-        if k==10 and j in (1,2):z+=17
-        if k==0 and j in (1,5):z+=6
-        if k in (5,12,9,8) and j in (2,3,4):z+=13
-        # Individually drafted hairlines. Longer tips are confined to temples or glabella.
-        if k in (2,6):
-            x=[-121,-89,-52,-9,40,86,122][j]
-            u=x+9*sin(k+j)
-            z=[1530,1623,1628,1616,1626,1622,1530][j]+5*cos(k+j)
-        if k in (4,7,11,15):
-            x=[-125,-102,-76,-39,63,104,125][j]
-            u=[-135,-97,-52,-22,31,81,133][j]+9*sin(k+j)
-            z=[1510,1617,1634,1642,1635,1615,1546][j]+8*cos(j+k)
-        if k==12:
-            x=[-120,-98,-67,-12,94,112,128][j]
-            u=[-133,-110,-39,22,70,118,138][j]
-            z=[1520,1626,1621,1597,1628,1614,1540][j]
-        if k==10:
-            u=[-133,-106,-56,-21,35,102,137][j]
-            x=[-119,-98,-76,-8,84,115,133][j]
-            z=[1511,1625,1631,1620,1632,1605,1497][j]
-        if k in (1,3,9,13,14):
-            u+=sweep*(1-w)*.74
-            x+=sweep*(1-w)*.45
-            if k==13:z+=20*(1-w)
-        if 23<abs(x)<103 and k!=0:z=max(1619,z)
-        if j!=3 and 24<abs(u)<95:z=max(1614,z)
-        if k==0 and j==3:z+=7
-        if j in (1,2,4,5):z+=10+4*cos(j+k)
-        if j==3 and abs(x)>22:z=max(1629,z)
+        top=part*.71+a*9
+        b=1 if a>0 else -1
+        if abs(a)<=1:
+            u,x,height=inner[j-2]
+            z=ez+height
+            if 21<abs(x)<limit:z=max(z,ez+op+abs(rise)+10)
+        elif abs(a)==2:
+            u=b*(94+8*cos(j+k))
+            x=b*(limit+8+7*sin(j+k))
+            z=ez+7+14*sin(k+2*j)
+        else:
+            u=b*(119+10*sin(k+j))
+            x=b*(126+10*cos(k+j))
+            z=ez-52+19*sin(k+j)
+        if j==3 and k==9:top=-39
         dy=40*w*w
         h=cos(k+j*2.3)
         path=[(top,-26,1798),(top*.78+u*.41,-98+dy*.51,1782+6*h),
               (u*.74+top*.48+16*h,-148+dy,1732+9*h),
               (u,-165+dy,1665+11*h),(u*.77+x*.23,-162+dy,z+(1665-z)*.32),
               (x,-155+dy,z)]
-        path=[(X*sign,Y,Z) for X,Y,Z in path]
         if j in (0,6):path=[(X,Y+60*min(1,max(0,(1680-Z)/90)),Z) for X,Y,Z in path]
-        normal=(sign*x*.004,-1,.12)
-        section('Fringe',path,normal,25+6*w,14,tone[(j+k)%5],n=23,end=9 if k==6 else 6 if k==2 else 0)
+        normal=(x*.004,-1,.12)
+        width=(32 if k in (0,4,6,8,10,15) else 26) if j==3 else 24+6*w
+        section('Fringe',path,normal,width,14,tone[(j+k)%5],n=23,end=1 if k in (2,6) else 0)
         for i in (0,1):
             phi=(-1 if j%2 else 1)*(1-2*i)
-            pl=[(X+phi*sign*(t*3.8+5*sin(t+j)),Y-10-11*sin(t*.72),Z-2*t) for t,(X,Y,Z) in enumerate(path)]
-            if abs(pl[-1][0])>31 and abs(pl[-1][0])<91:
-                X,Y,Z=pl[-1];pl[-1]=(X,Y,max(1612,Z))
+            pl=[(X+phi*(t*(1.3 if abs(x)<22 else 2.8)+4*sin(t+j)),Y-10-11*sin(t*.72),Z-2*t) for t,(X,Y,Z) in enumerate(path)]
+            X,Y,Z=pl[-1]
+            if abs(x)<=21:
+                pl[-1]=(max(-20,min(20,X)),Y,Z)
+            elif abs(X)<limit:
+                pl[-1]=(X,Y,max(ez+op+abs(rise)+5,Z))
             section('Gossamer',pl,normal,4.2 if i==0 else 1.6,3 if i==0 else 1.6,base if i==0 else light,n=19,shine=False)
     for b in (-1,1):
+        # Face-framing strand and a finer split tip above the cheek. The
+        # hook falls below the outer canthus before turning in towards the jaw.
+        fall=[58,36,68,47,96,42,63,53,77,32,109,45,47,31,59,78][k]+b*7*sin(k)
+        tip=[70,80,88,73,92,77,82,72,84,72,90,73,87,76,80,69][k]
+        for f in range(2):
+            z=ez-fall+f*14
+            xs=[80,104,112,107,97,tip]
+            if k in (7,8,10,11,14):
+                xs=[80,102,101,94,88,tip-4]
+            ys=[-93,-124,-125,-116,-112,-110]
+            zs=[1720,1665,ez+20,ez-15,z+11,z]
+            curl=[(b*(x+f*(5-j*2.4)),y-f*6,h) for j,(x,y,h) in enumerate(zip(xs,ys,zs))]
+            section('Gossamer',curl,(b*.42,-1,.1),10.6 if f==0 else 1.9,6.4 if f==0 else 1.4,
+                    base if f==0 else light,n=22,shine=False)
         for i in range(3):
             temple='temple.L' if b>0 else 'temple.R'
             L=side*(1-.22*i)+32*sin(k+b)+21*i
@@ -289,7 +299,7 @@ def build(c):
             if style in ('twins','bolt','wing','lotus'):
                 for i in range(6):
                     t=i*pi/3
-                    L={'twins':476,'bolt':342,'lotus':435,'wing':670}[style]+55*sin(t+k)
+                    L={'twins':571,'bolt':454,'lotus':320,'wing':625}[style]+55*sin(t+k)
                     dx=45*sin(t)+(-67 if style=='bolt' else 76 if x else 0)
                     path=[(x,y,z),(x+dx*b*.7,y+61+34*cos(t),z+31),
                         (x+dx*1.32*b,y+102+47*cos(t),z-L*.18),
@@ -320,11 +330,28 @@ def build(c):
                 (0,-1,0),({1:18,3:7,9:23,13:14}.get(k,6)),6,tone[j%5],n=13)
     if style=='halo':
         tube('Diadem',[(.204*cos(i*pi/24),.033+.194*sin(i*pi/24),1.841+.029*sin(i*pi/24)) for i in range(49)],.004,c.gold,H)
+    # Secondary falls follow the back-view shoulder and waist landmarks.
+    if k in (0,3,4,6,8,10,12,14):
+        stop={0:1064,3:1280,4:935,6:1030,8:992,10:1030,12:1210,14:1002}[k]
+        for a in range(-5,6):
+            t=a/5
+            side=1 if a>=0 else -1
+            span=139 if k in (4,8,10) else 83
+            offset=112*side if k in (6,8) else -42 if k==12 else 0
+            path=[]
+            for j in range(12):
+                f=j/11
+                z=1704-(1704-stop-81*abs(t)**2-34*sin(a*8))*f
+                X=offset+t*span*(.39+.61*sin(f*pi*.71))+20*sin(13*f+2*t+k)*f
+                Y=115+51*sin(pi*f)+19*cos(t*2)+f*26*sin(10*f+t)
+                path.append((X,Y,z))
+            section('Cascade',path,(t*.38,1,0),27,17,tone[(a+k)%5],'hair',36)
+            section('Edge curl',[(x+7,y+12,z) for x,y,z in path],(t*.38,1,0),3,2,light,'hair',33,False)
     if k==0:
-        pebble('Chignon',0,192,1628,101,83,99,night)
+        pebble('Chignon',0,168,1650,85,64,78,night)
         for j in range(10):
             t=j*pi/5
-            loop=[(100*sin(t+u),190+71*sin(u*1.7),1628+99*cos(t+u)) for u in (0,.22,.54,.84,1.25,1.62)]
+            loop=[(100*sin(t+u),165+52*sin(u*1.7),1628+99*cos(t+u)) for u in (0,.22,.54,.84,1.25,1.62)]
             section('French twist',loop,(0,1,0),32,21,tone[j%5],n=17)
         for j in range(8):
             a=j*pi/4
@@ -333,12 +360,12 @@ def build(c):
                 t=m/5
                 r=89*(1-t)+4
                 ang=a+1.98*t
-                pts.append((r*sin(ang),201+78*sqrt(1-(r/100)**2),1628+r*cos(ang)))
+                pts.append((r*sin(ang),179+54*sqrt(1-(r/100)**2),1628+r*cos(ang)))
             section('Swirl',pts,(0,1,0),24,12,tone[j%5],n=21)
         for j in range(6):
             a=j*pi/3
-            section('Jasmine',[(0,288,1628),(sin(a)*15,309,1628+cos(a)*15),(sin(a)*32,303,1628+cos(a)*32),(sin(a)*42,293,1628+cos(a)*42)],(0,1,0),11,7,c.white,n=11,shine=False)
-        pebble('Honey',0,303,1628,12,10,12,c.gold)
+            section('Jasmine',[(0,243,1628),(sin(a)*15,258,1628+cos(a)*15),(sin(a)*32,252,1628+cos(a)*32),(sin(a)*42,246,1628+cos(a)*42)],(0,1,0),11,7,c.white,n=11,shine=False)
+        pebble('Honey',0,252,1628,12,10,12,c.gold)
         for i in range(2):
             section('Crown sweep' ,[(10,0,1786),(-21,1,1811),(-17,-8,1842),(35,-22,1858),
                 (91,-31,1836-i*13),(110,-33,1801-i*19)],(0,-1,0),10-6*i,6-3*i,light,n=20)

@@ -68,9 +68,9 @@ def atlas(k):
   add(f'<path fill="white" opacity=".63" d="M{x} {y}l6 -13 9 2 -12 {rng.randrange(14,59)}Z"/>')
  add('</g><g transform="translate(1024,1024)">')
  for x in (264,760):
-  add(f'<ellipse cx="{x}" cy="657" rx="188" ry="75" fill="url(#rouge)" opacity=".45"/><ellipse cx="{x}" cy="491" rx="168" ry="83" fill="url(#rouge)" opacity=".36"/>')
+  add(f'<ellipse cx="{x}" cy="657" rx="188" ry="75" fill="url(#rouge)" opacity=".23"/><ellipse cx="{x}" cy="491" rx="168" ry="83" fill="url(#rouge)" opacity=".22"/>')
   for q in range(6):
-   add(f'<path d="M{x+q*9-23} {654+q%2*4} l-9 17" stroke="#ec8a88" opacity=".26" stroke-width="2"/>')
+   add(f'<path d="M{x+q*9-23} {654+q%2*4} l-9 17" stroke="#ec8a88" opacity=".13" stroke-width="2"/>')
  add('<ellipse cx="512" cy="738" rx="45" ry="32" fill="url(#rouge)" opacity=".25"/></g></svg>')
  p=Path('paint')/('%02d'%k)
  p.with_suffix('.svg').write_text(''.join(parts))

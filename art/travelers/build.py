@@ -24,6 +24,8 @@ def build(i):
     with open("out/"+key+".txt","w") as fp:print(*c.landmarks,*c.faceinfo[:5],c.headscale,file=fp)
     import expressions; expression=expressions.build(c,chunks)
     arm=rig.bind(c,objects)
+    import reference; reference.fit(c,objects,arm)
+    import enamel; enamel.apply(c,chunks)
     rig.demo(arm)
     scene.frame_set(1)
     for label in ("Joy","Focus"):
@@ -31,7 +33,7 @@ def build(i):
         block.value=1
         render.draw(chunks['face']+[expression]+chunks['hair']+chunks['dress'],key+"_"+label,bpy.context.evaluated_depsgraph_get())
         block.value=0
-    for frame in (([1,14,19,39,96]) if os.path.exists("raster.so") else []):
+    for frame in (([1,14,39,96]) if os.path.exists("raster.so") else []):
         scene.frame_set(frame)
         render.draw(objects,key+('_'+str(frame) if frame!=1 else ''),bpy.context.evaluated_depsgraph_get())
     scene.frame_set(1)
@@ -55,7 +57,7 @@ def build(i):
     import studio;studio.setup()
     import reference; guide=reference.install(c)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('blend/'+key+'.blend'),compress=True)
-    bpy.data.objects.remove(guide,do_unlink=True)
+    for o in guide:bpy.data.objects.remove(o,do_unlink=True)
     arm.animation_data_clear()
     expression.data.shape_keys.animation_data_clear()
     for block in expression.data.shape_keys.key_blocks:block.value=0

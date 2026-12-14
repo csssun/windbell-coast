@@ -124,6 +124,7 @@ def couture(c,skirt,patch,gold,base,trim):
     # Each train has an independent cut. L denotes the vertical fall, x the
     # final lateral centre, w the cloth width at the hem before shaping.
     def train(s,L,x,w,col,motif,cut='point',layer=0,wave=0):
+        L*=[1.09,.88,1.08,1.03,.92,.58,1.05,.89,1.31,1.03,1.07,.94,1.06,.49,.84,.97][k]
         b='tail.'+('L' if s==1 else 'R')
         def P(u,v,d=0):
             a=2*u-1
@@ -159,7 +160,10 @@ def couture(c,skirt,patch,gold,base,trim):
             if cut=='band':
                 width*=.62
                 shorten=.047*v**3*u
-            y=.112+.139*v+.038*bulge+.012*v*cos(3*pi*u+.42*layer)+layer*(.003+.023*v)+d
+            y=.112+.073*v+.023*bulge+.012*v*cos(3*pi*u+.42*layer)+layer*(.003+.023*v)+d
+            if k in (0,2,4,6,7,9,10,11,12,14,15):
+                width*=1+.24*bulge+.15*v
+                center-=.024*v
             return s*(center+width*a/2),y,1.002-L*v+shorten
         # Reserve the outermost visible panel for the painted heraldic device.
         crest=s==(-1 if k in (3,9,11) else 1) and layer==(1,0,1,0,3,1,1,1,1,1,1,0,1,0,3,1)[k]
@@ -175,8 +179,8 @@ def couture(c,skirt,patch,gold,base,trim):
                 stone((X,Y+.005,Z-.053),gem,b,.007)
     for s in (-1,1):
         if k==0:
-            train(s,.656,.119,.167,mid,'chime','point',0,.025)
-            train(s,.48,.216,.106,light,'plume','blade',1,.016)
+            train(s,.656,.099,.208,mid,'chime','point',0,.025)
+            train(s,.54,.196,.132,light,'plume','blade',1,.016)
         elif k==1:
             if s==1:train(s,.588,.068,.182,dark,'plate','slant')
             else:train(s,.412,.144,.064,mid,'','band')
@@ -188,15 +192,15 @@ def couture(c,skirt,patch,gold,base,trim):
             if s==1:train(s,.747,.142,.125,mid,'grain','point',1,.056)
         elif k==4:
             for j in range(4):
-                train(s,.791-j*.094,.048+j*.075,.109,(dark,mid,light,mid)[j],'wing' if j else 'sun','blade',j)
+                train(s,.791-j*.071,.048+j*.075,.109,(dark,mid,light,mid)[j],'wing' if j else 'sun','blade',j)
         elif k==5:
             train(s,.408+s*.068,.107,.129,deep,'leaf','point',0,.029)
             train(s,.343,.168,.092,mid,'leaf','blade',1)
         elif k==6:
-            train(s,.54+.078*s,.102,.145,deep,'sakura','slant',0,.019)
+            train(s,.54+.041*s,.082,.192,deep,'sakura','slant',0,.019)
             train(s,.396,.177,.104,mid,'sakura','round',1)
         elif k==7:
-            train(s,.784,.135,.236,dark,'helm','coat')
+            train(s,.784,.135,.275,dark,'helm','coat')
             train(s,.533,.187,.138,mid,'plate','slant',1)
         elif k==8:
             train(s,.54,.157,.184,mid,'fern','round',0,-.035)
@@ -205,7 +209,7 @@ def couture(c,skirt,patch,gold,base,trim):
             train(s,.59-.172*s,.17,.11,mid if s<0 else deep,'flame','band',0,-.063)
             if s==-1:train(s,.552,.118,.192,deep,'flame','swallow',1,.032)
         elif k==10:
-            train(s,.794,.124,.241,deep,'wave','fin',0,.027)
+            train(s,.765,.124,.277,deep,'wave','fin',0,.027)
             train(s,.57,.141,.159,mid,'wave','flare',1,.031)
         elif k==11:
             train(s,.645,.093,.17,dark,'gear','coat')

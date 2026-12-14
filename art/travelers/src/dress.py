@@ -42,8 +42,8 @@ def build(c):
     # In portrait space these are the two exposed radii of the neck.
     # Shoulder and throat rings meet above the clavicles. The throat widens
     # again below the jaw to stay seated during head rotation.
-    nr=.050 if i==13 else (.045 if m else .041)
-    nd=nr*(.98 if m else 1.028)
+    nr=.044 if i==13 else (.038 if m else .032)
+    nd=nr*(1.04 if m else 1.12)
     pattern=[(1.007,.108,.079,0),(1.042,.101,.073,0),(1.081,.103,.074,0),
     (1.126,.113,.081,0),(1.158,.127,.088,0),(1.188,.137,.091,-.002),
     (1.215,.147,.099,-.005),(1.24,.151,.105,-.006),(1.257,.154,.104,-.005),
@@ -69,9 +69,9 @@ def build(c):
     loft('Throat',[
         (1.354,0,.002,nr+.041,nd+.012),(1.367,0,.003,nr+.028,nd+.010),
         (1.378,0,.003,nr+.014,nd+.007),(1.386,0,.003,nr+.007,nd+.004),
-        (1.395,0,.003,nr+.0035,nd+.002),(1.407,0,.003,nr+.001,nd+.0005),
-        (1.420,0,.003,nr,nd),(1.435,0,.004,nr,nd),
-        (1.449,0,.005,nr+.0007,nd+.0008),(1.465,0,.006,nr+.002,nd+.002),
+        (1.395,0,.003,nr+.0035,nd+.002),(1.407,0,.003,nr+.0015,nd+.0005),
+        (1.420,0,.003,nr,nd),(1.435,0,.004,nr-.001,nd),
+        (1.449,0,.005,nr-.0006,nd+.0008),(1.465,0,.006,nr+.002,nd+.002),
         (1.482,0,.007,nr+.004,nd+.003),(1.500,0,.006,nr+.005,nd+.003),
         (1.527,0,.003,nr+.004,nd+.002)],c.skin,'neck',48)
     edge=[gold,0xbd7450,0xd5ddff,0x86b4db,gold,0xcea963,0xffedce,0xd0e7ff,0xffeca7,0xffcc68,0xd3f9ff,0xd89647,0x9af6ff,0xcfab71,0xffce63,0xcfc6ff][i]

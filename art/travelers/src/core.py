@@ -25,7 +25,8 @@ def profile(slot):
     id=[0,1,4,5,2,3,6,7,8,9,12,13,10,11,14,15][slot]
     hair,accent,dark,gem,cloth,style,cut=colors[id]
     name='汐羽 烬川 星弥 凛夜 曜姬 森织 绯樱 玄汀 青萝 流焰 澜歌 晨央 霆霄 砾山 赤翎 幽衡'.split()[slot]
-    skin={10:0x7168bc,2:0xbb6b3d,9:0xdb916d,11:0xdb916d}.get(id,0xffe3d6)
+    skin=[0xffebe4,0xffe4d6,0xffe9e0,0xffebe6,0xd98453,0xffe3ce,0xffe4d1,0xffe9d2,
+          0xffe8d2,0xf3ae86,0xffe9d9,0xffefdf,0x946ec5,0xedb08d,0xffdfcf,0xffe9de][slot]
     return SimpleNamespace(**locals(),male=bool(cut),gold=0xf4bd63,white=0xfffaf5)
 def mix(a,b,t):
     return sum(max(0,min(255,round(((a>>i)&255)*(1-t)+((b>>i)&255)*t)))<<i for i in (0,8,16))

@@ -20,6 +20,7 @@ def view(w,h,height,center,ang):
  q[:,3]=p[:,3]*c+p[:,4]*s;q[:,4]=p[:,3]*s-p[:,4]*c
  d=np.full((h,w),-10,'f');rgb=np.full((h,w,3),[222,229,236],np.uint8)
  r(ct.c_void_p(q.ctypes.data),ct.c_void_p(f.ctypes.data),len(f)//3,w,h,ct.c_void_p(d.ctypes.data),ct.c_void_p(rgb.ctypes.data),None if uv is None else ct.c_void_p(uv.ctypes.data),None if tex is None else ct.c_void_p(tex.ctypes.data))
+ view.depth=d
  return Image.fromarray(rgb).resize((w//2,h//2),Image.Resampling.LANCZOS)
 if __name__=='__main__':
  sheet=Image.new('RGB',(1920,1000))

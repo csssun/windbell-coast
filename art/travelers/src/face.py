@@ -4,50 +4,87 @@ from core import *
 def build(c):
     i=c.slot
     male=c.male
-    tone=[0x813458,0x99283c,0x6841aa,0x126395,0xba6715,0x24805e,0xaf3268,0x2b4288,0x28876f,0xb54719,0x406aca,0xa96732,0x5333a3,0x884536,0xc03327,0x793d85][i]
-    sep=[59,62,61,57,62,59,63,60,58,63,56,61,58,65,61,59][i]
-    rise=[6,9,-3,5,10,-2,-4,2,1,7,-3,0,11,4,8,-1][i]
-    wide=[43,43,40,41,42,42,41,44,40,42,40,41,41,41,43,42][i]
-    op=[20,17,26,16,21,20,24,16,26,20,22,20,18,16,22,18][i]
-    ez=1590+[0,-1,-3,4,1,0,-5,5,-5,-3,2,-4,4,0,-2,4][i]
-    brow=[4,16,-8,5,12,-7,-6,-1,-4,10,-8,-4,17,7,11,-6][i]
-    smile=[.5,3,5,-2,4,3,7,-1,4,6,1,4,-2,3,6,2][i]
-    lip=[19,25,18,19,24,21,23,21,17,27,18,24,21,27,24,22][i]
-    mz=1505+[0,-6,4,-4,-2,1,3,-6,5,-2,1,-3,-4,-7,0,-4][i]
-    # Chin height, gonial width, cheek breadth, cheek projection, nasal
-    # bridge, tip projection, nose length. One row per traveller.
-    length,jaw,cheek,apple,bridge,tip,nose=[
-        (0,0,0,4,5,7.5,32), (-6,10,1,2,9,12,35),
-        (9,2,6,7,3,6,31), (-5,-4,-4,2,8,9,34),
-        (-4,1,3,5,7,9,36), (3,-3,1,5,5,7,31),
-        (8,4,7,7,4,6,29), (-9,8,-3,1,9,11,35),
-        (10,-4,4,6,3,6,30), (-2,1,-2,4,7,9,33),
-        (-3,-6,-4,3,4,8,34), (5,6,3,6,6,8,32),
-        (-6,-4,-3,2,8,10,35), (-7,17,5,2,10,13,36),
-        (1,-1,2,5,6,8,32), (-7,-5,-5,2,7,9,35)
+    tone=[0x6c6bb1,0x932e32,0x9149ad,0x335794,0xd58a19,0x60813b,0xb92f54,0x2b5288,0x39744c,0xba641e,0x305db9,0x994332,0x7547a7,0x8f5034,0xbf4a1a,0x82449c][i]
+    brow=[6,16,1,7,12,4,6,5,2,10,-2,5,17,9,11,3][i]
+    apple,bridge,tip=[
+        (4,5,7.5),
+        (2,9,12),
+        (7,3,6),
+        (2,8,9),
+        (5,7,9),
+        (5,5,7),
+        (7,4,6),
+        (1,9,11),
+        (6,3,6),
+        (4,7,9),
+        (3,4,8),
+        (6,6,8),
+        (2,8,10),
+        (2,10,13),
+        (5,6,8),
+        (2,7,9),
     ][i]
-    # Individual profiles in mm: chin level, three jaw stations, cheek/high cheek,
-    # eye half span, separation, centre, tilt, aperture, nose, lip, half width, arc and cant.
-    chin,j1,j2,j3,cheek,temple,wide,sep,ez,rise,op,nz,mz,lip,smile,cant=[
-      (1456,36,63,94,119,127,30,58,1593,3,23,1546,1512,21,2,0),
-      (1443,49,78,106,127,131,33,60,1597,8,16,1540,1500,30,3,3.8),
-      (1469,43,76,105,129,133,29,58,1590,-3,28,1547,1520,17,5,0),
-      (1442,32,57,87,113,123,28,55,1599,1,15,1536,1502,22,-2,0),
-      (1450,32,61,94,125,130,32,60,1598,9,19,1545,1505,27,3,-1.8),
-      (1458,38,67,94,118,124,28,54,1587,-6,22,1541,1509,23,4,.5),
-      (1462,42,74,104,130,132,32,62,1594,-2,24,1549,1516,29,9,1),
-      (1447,43,70,99,117,125,31,58,1593,-2,14,1537,1501,25,0,0),
-      (1465,34,62,98,125,130,27,56,1587,3,26,1544,1518,16,1,-.6),
-      (1452,41,70,99,123,129,31,56,1591,6,19,1541,1507,33,7,-3.5),
-      (1451,32,59,89,114,122,29,57,1591,-6,23,1541,1508,18,-1,0),
-      (1460,48,79,109,129,134,29,60,1592,-4,20,1546,1512,27,4,-.8),
-      (1445,31,56,88,118,126,32,59,1598,10,15,1538,1501,24,-3,-1),
-      (1440,56,87,113,132,135,30,61,1596,2,14,1532,1494,31,-1,1),
-      (1458,34,65,97,122,126,29,54,1590,7,22,1543,1510,25,6,2.4),
-      (1449,37,65,95,119,124,30,57,1586,-4,17,1534,1502,26,2,-2)
+    j1,j2,j3,cheek,temple,cant=[
+        (36,63,94,119,127,0),
+        (49,78,106,127,131,3.8),
+        (43,76,105,129,133,0),
+        (32,57,87,113,123,0),
+        (32,61,94,125,130,-1.8),
+        (38,67,94,118,124,0.5),
+        (42,74,104,130,132,1),
+        (43,70,99,117,125,0),
+        (34,62,98,125,130,-0.6),
+        (41,70,99,123,129,-3.5),
+        (32,59,89,114,122,0),
+        (48,79,109,129,134,-0.8),
+        (31,56,88,118,126,-1),
+        (56,87,113,132,135,1),
+        (34,65,97,122,126,2.4),
+        (37,65,95,119,124,-2),
     ][i]
-    op*=.83 if male else .86
-    ez+=5
+    # Eye-line coordinates were measured on the four front sheets. Individual
+    # changes shorten the lower face without altering the skull or neck scale.
+    chin,ez,nz,mz,sep,wide,op,rise,lip,smile=[
+        (1474,1593,1545,1518,56,32,13,4,23,0.8),
+        (1464,1596,1541,1514,58,33,10,6,27,1.4),
+        (1479,1592,1548,1522,53,32,15,3,23,2.0),
+        (1472,1596,1545,1520,54,30,10,4,22,-0.5),
+        (1471,1597,1545,1516,58,31,12,6,24,2.2),
+        (1465,1589,1539,1511,57,30,11,3,25,2.4),
+        (1477,1594,1551,1521,55,31,15,2,25,3.4),
+        (1463,1591,1536,1507,57,32,10,4,25,1.4),
+        (1477,1589,1546,1520,48,28,12,2,21,1.5),
+        (1468,1590,1539,1511,55,31,11,5,26,1.0),
+        (1472,1594,1548,1519,54,30,13,0,21,0.3),
+        (1479,1592,1552,1524,55,30,12,2,23,1.6),
+        (1475,1598,1544,1517,55,30,10,7,23,-0.8),
+        (1455,1595,1535,1506,56,32,10,4,28,0.2),
+        (1471,1591,1540,1514,54,31,12,5,25,2.6),
+        (1461,1588,1536,1507,57,31,9,2,24,0.6),
+    ][i]
+    j1=j1*.29+9
+    j2=j2*.32+16
+    j3=j3*.26+28+.83*(mz-chin-41)
+    cheek*=.807
+    temple*=.877
+    cant*=.28
+    bridge+=1.1
+    tip+=1.4
+    # A shallower nasal plane for the softer profiles. Keep the change local
+    # to the tip so the projected eyebrow shadow is preserved.
+    softness={5:.24,7:.42,8:.78,10:.63,11:.57,14:.23,15:.39}.get(i,0)
+    c.softness=softness
+    bridge*=1-.36*softness
+    tip*=1-.59*softness
+    if i in (5,7,8,10,11,14,15):
+        j2*=.96
+        j3*=.93 if i!=8 else .84
+        cheek*=.915 if i in (8,11,14) else .965
+        temple*=.94 if i in (8,11,14) else .982
+    if i in (7,8,10,11):
+        apple*=.83
+        bridge*=.91
+        tip*=.93
     upper=(1786+chin)/2
     unit=(upper-chin)/3
     length=chin-1454
@@ -55,7 +92,7 @@ def build(c):
 
     # Upper and lower lid curvature, peak offset, iris width,
     # number and reach of lashes, eyebrow arch and line weight.
-    up,lo,peak,iris,lashes,reach,arch,weight=[
+    _,_,peak,iris,lashes,reach,arch,weight=[
         (.61,.85,.15,1,4,16,7,2.4),(.91,1.24,.22,.88,1,9,12,5.6),
         (.48,.61,.01,1.04,4,12,12,2.3),(.75,1.2,.05,.90,2,12,2,3.2),
         (.52,1.08,.33,.94,5,19,14,2.8),(.58,.79,.08,1.04,2,11,7,3.6),
@@ -72,12 +109,16 @@ def build(c):
     balance=[.52,.38,.55,.40,.44,.58,.60,.32,.54,.50,.59,.51,.37,.33,.60,.29][i]
     up=[.65,1.21,.47,.79,.61,.53,.49,.66,.46,.73,.58,.69,1.10,.51,.54,.41][i]
     lo=[.92,.69,.59,1.15,1.26,.74,1.40,.81,.57,1.46,.71,.65,1.32,.56,1.04,.92][i]
+    rise*=.78
+    balance=.48+.36*(balance-.5)
+    up=.76+.47*(up-.7)
+    lo=.81+.31*(lo-.8)
     chinD=[0,6,-5,1,1,-3,-3,4,-4,2,-1,-2,2,8,-2,0][i]
     key=[
     (chin,2,-92-chinD,-88-chinD),(chin+3,j1*.43,-103-chinD,-71),(chin+11,j1,-110-chinD,-29),
     (chin+26,j2,-114-chinD*.87,19),(mz,j3,-122-chinD*.4,69),
-    (mz+21,j3*.47+cheek*.53,-127,99),(1557+length*.37,cheek,-131,123),
-    (1576,temple,-133,137),(1594,temple+2,-134,144),(1625,temple*.54+62,-139,146),
+    (mz+18,j3*.50+cheek*.50,-127,99),(1556+length*.18,cheek,-131,123),
+    (1576,temple,-133,137),(1594,temple+2,-134,144),(1625,temple*.51+59,-139,146),
     (1655,136,-139,143),(1690,132,-130,136),(1725,117,-111,118),
     (1756,84,-80,88),(1778,46,-40,48),(1786,2,1,5)]
     def section(z):
@@ -88,8 +129,9 @@ def build(c):
     def relief(x,z):
         def bell(x0,z0,w,h):return exp(-((x-x0)/w)**2-((z-z0)/h)**2)
         return (apple*.59*bell(65,nz+13,41,31)-1.35*bell(sep,ez,35,25)
-                +bridge*.83*bell(0,nz+17,12+bridge*.56,26+bridge)+tip*.75*bell(0,nz,9+tip*.42,9+tip*.32)
-                +.65*bell(8,nz-4,7,7)+2.2*bell(0,mz-3,lip,6)+2.2*bell(5,mz+3,lip*.72,5)+2*bell(0,chin+22,23,12))
+                +bridge*.86*bell(0,nz+17,12+bridge*.56,26+bridge)+tip*.79*bell(0,nz,9+tip*.42,9+tip*.32)
+                +1.65*bell(8,nz-4,6,5)-1.12*bell(0,nz-9,8,4)
+                +3.2*bell(0,mz-4,lip*.74,4)+3.0*bell(5,mz+3,lip*.64,3.7)-1.2*bell(0,mz,lip,1.4)+2*bell(0,chin+22,23,12))
     def surface(x,z):
         r,f,b=section(z)
         u=min(1,abs(x)/r)
@@ -128,88 +170,18 @@ def build(c):
         mesh(name,list(unique),[p for p in polys if len(p)>=3],col,"head")
     def point(x,z,d):return mm(x,surface(x,z)-d,z)
     def mouth(t):
-        return mz+smile*abs(t)**(1.6 if i in (2,6,9,11) else 2.65)+cant*t+(.95 if i in (4,8,12,14) else .25)*cos(2*pi*t)
-    for depth,col,h in [(.75,mix(c.skin,rose,.83 if i in (4,10,12,15) else .42),3.4),(1.26,0x6f3547,1.08)]:
+        return mz+smile*abs(t)**(1.6 if i in (2,6,9,11) else 2.65)+cant*t+(.65 if i in (4,8,12,14) else .46)*cos(2*pi*t)
+    for depth,col,h in [(.84,mix(c.skin,0xb4494a,(.28 if male else .43)-softness*.15),3.4),(1.49,mix(c.skin,0x622337,.73-softness*.25-(.075 if i in (7,8,10,11) else 0)),1.08)]:
         patch("Smile",col,lambda u,v:point(lip*(2*u-1),mouth(2*u-1)+h*(2*v-1)*sin(pi*u)**.53,depth),32,2)
-    patch("Lower lip",mix(c.skin,0xfff7e9,.63),lambda u,v:point(15*u-10,mz-3.6+1.5*v*sin(pi*u),1.28),10,1)
+    patch("Lower lip",mix(c.skin,0xfff7e9,.63),lambda u,v:point(18*u-11,mz-5.1+1.85*v*sin(pi*u),1.28),10,1)
     for s in [-1,1]:
         def stroke(name,col,xz,rad,d=.9,n=10):
             pts=[point(s*x,z,d) for x,z in xz]
             tube(name,pts,[r*.001 for r in rad],col,'head',n=6)
-        stroke('Nose',mix(rose,c.skin,.35),[(4,nz-5),(7,nz-6),(9,nz-5)],[.06,.52,.06])
-        # Painted ornaments, freckles and scars conform to the sculpt.
-        def spot(x,z,r,col,h=1):
-            patch('Beauty mark',col,lambda u,v:point(s*(x+r*sin(pi*(u-.5))),z+h*r*(2*v-1)*sin(pi*u),.89),12,2,s)
-        def mark(x,z,w,h,col,a=0,kind=1):
-            def painted(u,v):
-                dx=w*(2*u-1)
-                dz=h*(2*v-1)*(1-abs(2*u-1))**kind
-                return point(s*(x+cos(a)*dx-sin(a)*dz),z+sin(a)*dx+cos(a)*dz,1.1)
-            patch("Face paint",col,painted,12,2,s)
-        def rule(path,w,col):
-            stroke('Inscription',col,path,w,1.2)
-        gold=0xffcd71
-        if i==0 and s==1:
-            spot(80,1556,1.8,0x61304a)
-        elif i==1 and s==-1:
-            rule([(65,1518),(77,1537),(86,1547),(96,1566)],[.08,2.4,1.3,.06],0xb96359)
-            rule([(67,1519),(79,1537),(88,1547),(97,1566)],[.07,1.2,.75,.06],0xfff0dc)
-            rule([(70,1540),(77,1537),(82,1534)],[.06,.9,.07],0xb96359)
-        elif i==2 and s==-1:
-            rule([(66,1553),(80,1546),(91,1557)],[.34,.5,.43],0x9c77c9)
-            for x,z,r in [(66,1553,1.5),(80,1546,3.4),(91,1557,1.6)]:
-                mark(x,z,r,r*1.57,0x8c61c0,0,1.68)
-                spot(x,z,.94,0xfffded)
-        elif i==3 and s==1:
-            for k in range(3):
-                mark(79+6*k,1559+k*3,1.67,7-k,0x80b9da,-.31)
-        elif i==4:
-            for k in range(3):
-                mark(76+8*k,1557+k*3,2.5,8-1.8*k,0xffd67b,.18+.28*k)
-            if s==1:mark(0,1604,4,8,0xfada81)
-        elif i in (5,8,11):
-            for k in range([7,11,5][[5,8,11].index(i)]):
-                t=k*7.71+s*.91+i*1.51
-                x=62+24*sin(t)+8*sin(3*t)
-                z=1551+7*cos(t*1.61)+.14*(x-60)
-                spot(x,z,1.08+.53*cos(t),mix(c.skin,0x963f20,.42 if i==8 else .57))
-            if i==5 and s==1:
-                mark(93,1563,7,2.5,0x589471,.48,.77)
-                mark(88,1566,4,1.8,0x72ad69,-.48,.75)
-            elif i==11 and s<0:
-                spot(30,1496,2,0x784735)
-        elif i==6 and s==1:
-            for k in range(5):
-                a=k*tau/5+.35
-                mark(83+5*cos(a),1547+5*sin(a),4.6,3.2,0xdf608a,a,.62)
-            spot(83,1547,2.25,0xffda86)
-        elif i==7 and s==-1:
-            rule([(78,1565),(89,1566),(101,1570)],[.14,1.2,.16],0xb6796b)
-            spot(90,1558,2,0x341e30)
-        elif i==9:
-            rule([(72,1550),(88,1555),(104,1567)],[.06,2.2,.12],0xa83b25)
-            mark(78,1543,4,2,0xffd287,.31)
-        elif i==10:
-            for k in range(3):
-                mark(78+k*7,1556+k*3,3.1,4+k,0x5598c5,-.26)
-                mark(78+k*7,1557+k*3,2.2,2.9+k,0xb5f5ff,-.26)
-        elif i==12 and s==1:
-            rule([(97,1573),(78,1550),(88,1553),(71,1531)],[.21,2.64,2.64,.19],0x9ffbff)
-        elif i==13:
-            mark(82,1553,4,4,0x73462d)
-            mark(94,1557,5,5,0x73462d)
-            if s==-1:
-                rule([(28,1463),(39,1480),(46,1493)],[.1,2.14,.1],0xad5842)
-        elif i==14:
-            for k in range(2):
-                rule([(69+12*k,1549-3*k),(87+9*k,1556-4*k),(104+4*k,1567-5*k)],[.11,2.14-.53*k,.08],0xc72c41)
-        elif i==15 and s==-1:
-            def lunar(u,v):
-                a=(u-.5)*pi*1.16-.43
-                q=7-3.21*v*sin(pi*u)
-                return point(s*(80-q*cos(a)),1553+q*sin(a),.93)
-            patch('Crescent',0x784288,lunar,22,2,s)
-            mark(86,1557,2.5,4,0xac78ba,0,2.1)
+        # Soft alar crease and a single off-axis ridge highlight.
+        stroke('Nose',mix(c.skin,0x803440,.49-softness*.25),[(1,nz-5),(4,nz-6),(7,nz-6),(10,nz-4)],[.09,.65,.8,.06])
+        if s==-1:
+            patch('Nose gleam',mix(c.skin,0xfffcef,.56),lambda u,v:point(-2.3+2.25*(2*v-1)*sin(pi*u),nz+10*u-1,1.04),12,3,-1)
         def lid(t):
             z=ez+rise*t
             e=max(0,1-t*t)
@@ -224,13 +196,13 @@ def build(c):
         patch("Sclera",0xfff9f5,sclera,32,7,s)
         patch("Upper shadow",0xd4cfdf,lambda u,v:sclera(u,v,True),32,2,s)
         # Concentric limbus and enamel bands are clipped to the receding eyelids.
-        X=sep-2;Z=ez+op*(2*balance-1)+.65;R=min(wide*.69*iris,op*.68+6.6);H=op*1.12
+        X=sep-1.7;Z=ez+op*(2*balance-1)+1.6;R=wide*.61*iris;H=op*1.43
         dark=mix(tone,ink,.61)
-        glow=mix(c.gem,0xfff1c5,.28)
+        glow=mix(tone,0xffdfab,.52)
         if i==0:
             tone=0x514598
             dark=0x382040
-            glow=0x8cddff
+            glow=0x94b6ea
         def oval(name,x,z,rx,rz,d,col,lo=0,hi=1,n=24,m=4):
             def disc(u,v):
                 a=pi*(u-.5); xx=x+rx*sin(a)
@@ -255,23 +227,23 @@ def build(c):
                 low,high=lid((x-sep)/wide)
                 return eye(x,max(low,min(high,z)),2.87)
             patch('Iris',col,band,32,2,s)
-        oval('Pupil',X,Z+1,R*(.31 if i in [1,4,12,14] else .5 if i in [2,6,8] else .44),H*.59,3.44,ink)
+        oval('Pupil',X,Z+1,R*(.31 if i in [1,4,12,14] else .5 if i in [2,6,8] else .44),H*.54,3.44,ink)
         oval('Core',X,Z-H*.25,R*.32,H*.18,3.92,dark,n=16,m=3)
         # Delicate broken caustic and radial facets in the lower crescent.
         def arc(u,v):
             a=(u-.5)*2.87
-            q=.69+.083*v*sin(pi*u)**.48
+            q=.56+.076*v*sin(pi*u)**.48
             return eye(X+sin(a)*R*q,Z-cos(a)*H*q,3.92)
         patch('Caustic',mix(glow,0xfff4f1,.27),arc,32,1,-s)
         for k in range(11):
             a=(k-5)*.254
             def spoke(u,v):
-                q=.685+(v-.49)*(.16+.085*sin(2.31*k+i))
+                q=.545+(v-.49)*(.16+.085*sin(2.31*k+i))
                 an=a+.092*(u-.5)*sin(pi*v)
                 return eye(X+sin(an)*R*q,Z-cos(an)*H*q,4.15)
             patch('Glint',glow if k%2 else mix(0xfffce1,glow,.48),spoke,1,3,-s)
-        oval('Refraction',X-s*R*.54,Z+H*.24,R*.31,H*.17,4.24,mix(0xc3e5ff,tone,.28),n=14,m=2)
-        oval('Catchlight',X-s*R*.48,Z+H*.32,R*.18,H*.15,4.61,0xffffff,n=14,m=2)
+        oval('Refraction',X-s*R*.54,Z+H*.24,R*.25,H*.13,4.24,mix(0xc3e5ff,tone,.28),n=14,m=2)
+        oval('Catchlight',X-s*R*.48,Z+H*.32,R*.154,H*.136,4.61,0xffffff,n=14,m=2)
         oval('Pinlight',X-s*R*.19,Z+H*.45,R*.07,H*.068,4.61,0xfffefe,n=10,m=2)
         oval('Sparkle',X+s*R*.62,Z-H*.11,1.52,1.56,4.45,0xfff9ec,n=10,m=2)
         def star(u,v):
@@ -280,7 +252,7 @@ def build(c):
         if i in (1,3,7,9,11,13,15):oval('Sparkle',X+s*R*.33,Z-H*.45,R*.15,H*.055,4.65,glow,n=12,m=2)
         def line(u,v):
             t=2*u-1
-            return eye(sep+t*wide,lid(t)[1]+(v-.41)*(4.7 if male else 6.4)*sin(pi*u*.72)**.78*(.87+.29*u),3.27)
+            return eye(sep+t*wide,lid(t)[1]+(v-.41)*(5.35 if male else 6.9)*sin(pi*u*.72)**.78*(.87+.29*u),3.27)
         patch('Eyeliner',ink,line,48,3,s)
         stroke('Waterline',mix(ink,rose,.38),[(sep+t*wide,lid(t)[0]) for t in [.07,.32,.54,.75,.88,.99]],[.15,.54,.83,1,1.4,1.5],1.8)
         for k in range(lashes):
@@ -295,8 +267,8 @@ def build(c):
                 x=sep+t*wide;z=lid(t)[0]
                 stroke("Lower lash",mix(ink,rose,.25),[(x,z),(x+2,z-.9),(x+4,z-2.4)],[.83,.56,.08],2.22)
         vals=[j/16 for j in range(17)]
-        stroke("Crease",mix(c.skin,rose,.79),[(sep+t*wide,lid(t)[1]+9) for t in [1.45*u-.8 for u in vals]],[.1+.69*sin(pi*u) for u in vals])
-        stroke("Brow",mix(c.hair,ink,.55),[(sep-4+wide*1.12*(2*u-1),ez+2*op*balance+[14,12,15,12,17,13,12,16,15,10,16,14,10,11,13,16][i]+arch*.76*sin(pi*u**(1.42 if i in [1,4,9,12] else .97))+(brow*1.25-(1 if male else 5))*(u-.5)) for u in vals],[(.12+weight*(1.05 if male else 1.05)*sin(pi*(.1+.9*u))**.7) for u in vals],1.21)
+        stroke("Crease",mix(c.skin,0x773145,.48),[(sep+t*wide,lid(t)[1]+9) for t in [1.64*u-.8 for u in vals]],[.1+1.0*sin(pi*u) for u in vals])
+        stroke("Brow",mix(c.hair,ink,.55),[(sep-4+wide*1.12*(2*u-1),ez+2*op*balance+[14,12,15,12,17,13,12,16,15,10,16,14,10,11,13,16][i]+arch*.76*sin(pi*u**(1.42 if i in [1,4,9,12] else .97))+(brow*1.25-(1 if male else 5))*(u-.5)) for u in vals],[(.12+weight*(.91 if male else 1.24)*sin(pi*(.1+.9*u))**.7) for u in vals],1.21)
         import ears
         ears.build(c,s,upper,unit,rose)
         # Earrings: open wire halos, baguette studs, layered stones and tassels.

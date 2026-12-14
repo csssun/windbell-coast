@@ -19,14 +19,26 @@ def color(c,chunks):
             if group=='face':
                 if name=='Portrait':
                     front=np.clip(-y*15,0,1)
-                    blush=hit(abs(x)-.078,.038)*hit(z-1.554,.019)
-                    blend(0xed7080,(.08*blush+.05*hit(x,.012)*hit(z-c.landmarks[3]*.001,.012)+.15*hit(abs(x)-.07,.055)*hit(z-1.61,.023))*front)
-                    blend(0xbb586d,.17*hit(x,.025)*hit(z-c.landmarks[4]*.001,.009)*front)
-                    blend(0x863956,.12*hit(z-1.468,.019))
-                    blend(0x967093,.14*np.clip((z-1.625)*16,0,1))
-                if name in ['Iris','Limbus','Lagoon','Velvet']:
-                    mid=(z.max()+z.min())/2
-                    blend(c.gem,.45*hit(z-mid+.012,.009))
+                    # Soft contours in sculpt coordinates, anchored to each traveller.
+                    chin,_,_,nz,mz=np.array(c.landmarks)*.001
+                    sep,wide,ez,rise,op=np.array(c.faceinfo[:5])*.001
+                    a=abs(x)
+                    shade=0x532463 if c.slot==12 else (0x8d4434 if c.male else 0xb14653)
+                    blend(shade,.235*hit(a-sep,.045)*hit(z-ez-.005,.025)*front)
+                    if c.softness:
+                        blend(0xffefd9,.44*c.softness*hit(x,.034)*hit(z-nz,.055)*front)
+                    blend(shade,(1-c.softness*.63)*(.104*hit(a-.011,.008)*hit(z-nz-.009,.018)
+                            +.19*hit(x-.003,.012)*hit(z-nz+.006,.005))*front)
+                    blend(0xfff4dd,.31*hit(x+.003,.004)*hit(z-nz-.008,.015)*front)
+                    blend(shade,(1-c.softness*.64)*(.16*hit(x,.023)*hit(z-mz,.007)
+                            +.084*hit(x,.015)*hit(z-mz+.010,.004))*front)
+                    if c.slot in (7,8,10,11):
+                        # Warm bounce light down the plane of the muzzle.
+                        blend(0xfff3e0,.54*hit(x,.03)*hit(z-(nz+mz)*.5,.036)*front)
+                    blend(shade,.22*hit(z-chin,.013))
+                    blend(shade,(.25*hit(a-.090,.023)*hit(z-1.571,.068)+.18*hit(z-1.632,.027))*front)
+                if name in ['Iris','Limbus']:
+                    blend(0x291328,.24*hit(z-z.max(),.012))
             if group=='hair':
                 blend(c.dark,.3*hit(z-1.545,.095)+.17*hit(z-1.79,.031))
                 blend(mix(c.gem,0xffffff,.58),.23*hit(z-1.711+.026*np.sin(x*14),.026))
@@ -45,7 +57,9 @@ def color(c,chunks):
                 y*=c.depth+(1.06-c.depth)*lower
                 z[:]=c.pivot+(z-1.46)*(scale+(.93-scale)*lower)
             elif group=='dress' and name=='Throat':
-                blend(0xb06460,.17*hit(z-1.455,.036))
+                edge=1.423+.51*abs(x)-.21*y
+                shade=0x422766 if c.slot==12 else 0x934642
+                blend(shade,.17*hit(z-1.426,.049)+.36*np.clip((z-edge+.014)/.011,0,1))
             elif base==c.skin:
                 blend(0xd47576,.19*(hit(z-.484,.045)+hit(z-1.05,.047)+hit(z-.74,.035)))
             elif base in [c.gold,0xc7def4,0xddeaff] or 'gold' in name.lower():
