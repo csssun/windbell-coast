@@ -2,13 +2,9 @@
 import numpy as np,os,bpy
 def apply(c,chunks):
     d=c.guide
-    images=[]
-    for name,l,r,t,b,x in d['ref']:
-        im=bpy.data.images.load(os.path.abspath('refs/'+name+'.png'),check_existing=True)
-        w,h=im.size
-        a=np.empty(w*h*4,'f');im.pixels.foreach_get(a)
-        a=a.reshape(h,w,4)[::-1,:,:3]
-        images.append(np.where(a<=.0031308,12.92*a,1.055*a**(1/2.4)-.055))
+    with np.load('cal/%02d.npz'%c.slot) as cal:
+        registered=cal['ref'].astype('f')/255
+        mask=cal['mask']
     for ob in chunks['dress']+chunks['limbs']+chunks['hair']:
         me=ob.data
         count=len(me.vertices)
@@ -22,19 +18,19 @@ def apply(c,chunks):
         rgb=val[:,:3]
         x,y,z=p.T
         colors=np.zeros_like(rgb);weights=np.zeros((count,1),'f')
-        for j,im in enumerate(images):
-            file,l,r,t,b,center=d['ref'][j]
-            scale=(b-t)/d['level'][-1]
-            u=np.rint(center+scale*[x,y,-x][j]).astype(int)
-            v=np.rint(b-scale*z).astype(int)
-            sample=im[v.clip(t,b),u.clip(l,r-1)]
+        for j in range(3):
+            cx=np.rint(240+899*[x,y,-x][j]/d['level'][-1]).astype(int).clip(0,479)
+            cy=np.rint(929-899*z/d['level'][-1]).astype(int).clip(0,959)
+            sample=registered[j,cy,cx]
             axis=[-n[:,1],n[:,0],n[:,1]][j]
-            factor=np.maximum(0,axis)**3
-            valid=(u>l+2)&(u<r-2)&(v>=t)&(v<=b)&(sample.min(1)<.87)
+            factor=np.maximum(0,axis)**2
+            if c.slot==14 and j==2:
+                factor=np.maximum(0,axis)**1.35
+            valid=mask[j,cy,cx] & (sample.min(1)<.90)
             # Reject the background, skin and unrelated embroidery spilling across seams.
             dist=np.linalg.norm(sample-rgb,axis=1)
-            valid &= (dist<.59)&~((sample[:,0]>.83)&(sample[:,1]>.62)&(sample[:,0]-sample[:,2]>.095))
-            wt=(factor*valid*.62*np.clip(1.25-dist,0,1))[:,None]
+            valid &= (dist<(.88 if c.slot==14 and j==2 else .75))&~((sample[:,0]>.83)&(sample[:,1]>.62)&(sample[:,0]-sample[:,2]>.095))
+            wt=(factor*valid*.93*np.clip(1.4-dist*.91,0,1))[:,None]
             colors+=wt*sample;weights+=wt
         rgb[:]=rgb*(1-weights)+colors
         col.data.foreach_set('color_srgb',val.ravel())

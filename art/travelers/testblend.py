@@ -4,6 +4,8 @@ for k in sys.argv[sys.argv.index('--')+1:]:
  s=bpy.context.scene
  for name in ('Front','Right','Back'):
   ob=s.objects[name+' '+k];assert ob.data.packed_file and ob.hide_render and ob.hide_get()
+ for tag in ("Right","Back"):
+  ref=s.objects["Registered "+tag+" "+k];assert ref.hide_render and ref.hide_get() and ref.data.packed_file and tuple(ref.data.size)==(480,960)
  assert len(s.objects['Traveler_'+k].data.bones)==32
  for f in [1,14,39,96]:
   s.frame_set(f)

@@ -27,6 +27,9 @@ def patch(label,fn,nu,nv,color,bone):
 def build(c):
     i=c.slot
     style,N,F,B,R,A,dy=CUTS[i]
+    # Front falls on the reference expose the legs at different heights.
+    # Preserve the back fall and the waist so the rig stays seated.
+    F*=[.72,.8,.65,.78,.82,.93,.81,.86,.79,.94,.76,.79,.71,.88,.73,.9][i]
     m=c.male
     w=1.09 if m else 1
     ink,cloth,acc=c.dark,c.cloth,c.accent
@@ -75,7 +78,7 @@ def build(c):
         (1.482,0,.007,nr+.004,nd+.003),(1.500,0,.006,nr+.005,nd+.003),
         (1.527,0,.003,nr+.004,nd+.002)],c.skin,'neck',48)
     edge=[gold,0xbd7450,0xd5ddff,0x86b4db,gold,0xcea963,0xffedce,0xd0e7ff,0xffeca7,0xffcc68,0xd3f9ff,0xd89647,0x9af6ff,0xcfab71,0xffce63,0xcfc6ff][i]
-    base=[ink,0x312127,0x2c1944,0xeff6ff,0xffe9b5,0x2d654d,0xf9b5c3,0x162342,0xfffadd,0x6a2821,0x183f8e,0xffefc4,0x232042,0x54403c,0x931021,0x2d153e][i]
+    base=[ink,0x312127,0x2c1944,0xeff6ff,0xffe9b5,0x174834,0xf19dad,0x162342,0xfffadd,0x6a2821,0x22478c,0xffefc4,0x282043,0x795039,0x931021,0x2d153e][i]
     lining=c.skin if (not m and i!=6) or i==9 else base
     patch('Shoulders',lambda u,v:body(tau*u,1.192+.194*v),72,52,lining,chest)
     def neck(t):
@@ -160,7 +163,7 @@ def build(c):
             ball('Stud',plate(u,.65),(.0036,)*3,edge,chest,7,4)
     if i==0:
         # Folded crane and wind-chime clasp
-        collar(1.417,.05,ink)
+        collar(1.431,.044,ink)
         for b in [0,pi]:
             strip('Halter',b,1.19,b,1.38,lambda v:1.02+.52*v**3,ink)
             strip('Damask',b,1.018,b,1.186,lambda v:.95-.44*sin(pi*v)+.19*v,mix(ink,acc,.51))
@@ -185,7 +188,7 @@ def build(c):
             bead(b,1.238,.007,lite,.02)
             for j in range(3):bead(b,1.096+j*.04,.005,lite)
     elif i==1:
-        collar(1.407,.061,acc)
+        collar(1.42,.053,acc)
         strip('Buff leather apron',0,1.012,0,1.256,lambda v:2.72-1.49*v**3,0x61332a)
         for j in range(3):
             strap_plate(-.66,1.218+j*.046,1.04,.065,mix(0x281e2b,0x747188,j*.27),.016+.004*j,.031)
@@ -224,7 +227,7 @@ def build(c):
         bead(0,1.221,.037,0xa74a27,.024)
         bead(0,1.221,.029,0xffeb79,.036)
     elif i==5:
-        collar(1.406,.064,0x3a5534)
+        collar(1.417,.052,0x275331)
         strip('Placket',0,1.01,0,1.37,.26,ink)
         for j in range(4):ball('Toggle',body(0,1.064+.042*j,.015),(.032,.007,.006),0xffd488,chest,10,7)
         p=mantle('Leaf cape',.231,.139,0x215336,.05,9)
@@ -243,7 +246,7 @@ def build(c):
         for z in [1.03,1.087,1.131]:line(lambda t:body(t*tau,z,.031),edge,.003,64)
         for j in range(5):rosette(.54-.236*j,1.083+.026*cos(3*j),5,.031-.002*j,lite,.42,.034)
     elif i==7:
-        collar(1.428,.067,0x26355b)
+        collar(1.43,.054,0x18223f)
         strip('Double breasted jacket',0,1.016,0,1.325,lambda v:.87+.68*v,0x283c67)
         for s in [-1,1]:
             strip('Peak lapel',s*.13,1.173,s*.82,1.373,lambda v:.024+.59*sin(v*pi*.8),0x0f1932,s*.1,.015)
@@ -305,7 +308,7 @@ def build(c):
                 line(lambda u:scale(u,0),0xa7fbeb,.0015,10)
     elif i==11:
         # Tailored watchmaker waistcoat, gears, floating chain and ribbon tie.
-        collar(1.409,.058,lite)
+        collar(1.412,.054,lite)
         for s in [-1,1]:
             strip('Waistcoat',s*.928,1.005,s*1.214,1.367,lambda v:1.923-.87*v**3,0x724330,-s*.12,.011)
             strip('Notched welt',s*.03,1.17,s*.85,1.361,lambda v:.036+.418*sin(v*pi),0x9a5840,-s*.167,.018)
@@ -374,17 +377,64 @@ def build(c):
             return body(-.37*sin(t)+.237*u*sin(v*pi),1.189+.061*cos(t),.023+.005*sin(pi*u))
         patch('Crescent',crescent,10,32,0xf3e6b8,chest)
         rosette(.104,1.16,4,.026,lite,1.69,.026)
+    if i==0:
+        for s in (-1,1):
+            line(lambda u:body(s*(.14+.48*u),1.298+.066*u,.022),edge,.0023)
+        bead(0,1.305,.013,edge,.025)
+        bead(0,1.305,.009,0x83c5ff,.031)
+    if i==4:
+        for j in range(16):
+            a=tau*j/16
+            line(lambda t:body((.234+.149*t)*sin(a),1.221+(.032+.026*t)*cos(a),.039),
+                 0xffd676,lambda t:.0036-.003*t,9)
+        bead(0,1.221,.018,0xfff4ae,.049)
+    if i==10:
+        for s in (-1,1):
+            line(lambda t:body(s*(.02+.79*t),1.212+.04*t*t,.032),0xc6edff,.0022,24)
+            for j in range(4):
+                t=.13+.2*j
+                bead(s*(.02+.79*t),1.212+.04*t*t,.0058,0xe2f8ff,.033)
+    # The collar brooch has a recessed bezel, opposing arches and a hanging
+    # drop. Size and location follow the individual collar or cravat.
+    if i in (0,4,5,7,11,15):
+        h=[1.385,0,0,0,1.385,1.38,0,1.393,0,0,0,1.386,0,0,0,1.39][i]
+        r=.022 if i in (4,5,11) else .015
+        y=-[.065,0,0,0,.067,.074,0,.069,0,0,0,.069,0,0,0,.071][i]
+        def bezel(t):
+            return (1.29*r*cos(t*tau),y-.004,h+r*sin(t*tau))
+        line(bezel,edge,.0026,36)
+        ball('Collar pin',(0,y,h),(r*1.22,.006,r*.94),ink,chest,16,8)
+        ball('Cut glass',(0,y-.006,h),(r*.87,.008,r*.74),c.gem,chest,10,6)
+        ball('Cabochon light',(-.003,y-.014,h+.003),(.0025,)*3,lite,chest,8,4)
+    if i in (0,4,8,10,14):
+        # Curved princess seams following the bust and converging at the waist.
+        for side in (-1,1):
+            for j in range(2):
+                def curve(u):
+                    t=.085+j*.19+(.88-j*.27)*u+.09*sin(u*tau)
+                    return body(side*t,1.026+(.213+.016*j)*u,.018+.009*sin(pi*u))
+                line(curve,edge,lambda t:.0011+.0014*sin(pi*t),32)
+            for j in range(4):
+                t=.26+.16*j
+                bead(side*t,1.078+.032*j,.004,edge,.023)
+    if i in (1,5,7,11,13):
+        for side in (-1,1):
+            line(lambda t:body(side*(.26+.63*t),1.037+.252*t,.013),mix(base,edge,.61),.00145,28)
+    if i==6:
+        for j in range(2):
+            for side in (-1,1):
+                rosette(side*(.52+.19*j),1.202+.05*j,5,.016,lite,.62,.013,side*.32)
     if i not in (0,6,9):
         for s in [-1,1]:
             strip('Back seam',pi+s*.87,1.031,pi+s*.42,1.34,.163,trim,s*.19)
         if i in (2,4,8,10,12,14):
             strip('Back tie',pi,1.219,pi,1.379,lambda v:.07+.895*v,acc)
-    loft('Undercoat',[(.765,0,0,.158*w,.101),(.824,0,0,.165*w,.112),(.89,0,0,.157*w,.115),(.986,0,0,.118*w,.094)],ink,hips)
+    loft('Undercoat',[(.845 if not m else .801,0,0,.155*w,.101),(.865 if not m else .824,0,0,.165*w,.112),(.89,0,0,.157*w,.115),(.986,0,0,.118*w,.094)],ink,hips)
     # Pleated hem. Pleat ridges follow through borders and inset motifs.
     def skirt(t,v,d=0):
         f=1-v
         h=(F+(B-F)*(.5-.5*cos(t))**(1.7 if m else .95)+A*sin(t))
-        h+=(.014 if style in (0,1) else .026)*cos(t*N)
+        h+=(.008 if style in (0,1) else .018)*cos(t*N)
         h=h*(.86+.14*(1-cos(t))*.5) if not m else h
         z=1.012-f*h
         fac=min(1,(1.012-z)/.155)
@@ -417,7 +467,17 @@ def build(c):
     for s in ([-1,1] if i in (0,4,6,8,10,14) else []):
         for j in range(2):
             line(lambda u:sash(s*u*1.11,.5+(.22+.06*j)*sin(tau*u+j*pi),.011),gold,.0018,28,hips)
-    for y in ([-.112,.111] if i in (0,2,4,7,10,12,15) else [.111]):
-        ball('Buckle',(0,y,1),(.031,.016,.029),gold,hips,8,6)
-        ball('Enamel',(0,1.092*y,1),(.026,.011,.023),ink,hips,8,6)
-        ball('Jewel',(0,1.17*y,1),(.012,.01,.019),c.gem,hips,8,6)
+    if i in (0,2,4,7,8,10,12,14,15):
+        # Circlets traced over the actual curvature of the sash. In frontal
+        # projection the clasp was previously too narrow and detached.
+        for s in (-1,1):
+            def loop(t):
+                x=.15+.92*t
+                return sash(s*x,.51+.27*sin(pi*t)-.10*t,.017)
+            line(loop,gold,.0022,27,hips)
+            for j in range(3):
+                ball('Belt stud',loop(.23+.23*j),(.004,)*3,gold,hips,8,5)
+    for y in ([-.112,.111] if i in (0,2,4,7,8,10,12,14,15) else [.111]):
+        ball('Buckle',(0,y,1),(.035,.016,.023),gold,hips,8,6)
+        ball('Enamel',(0,1.092*y,1),(.028,.011,.019),ink,hips,8,6)
+        ball('Jewel',(0,1.17*y,1),(.017,.01,.014),c.gem,hips,8,6)

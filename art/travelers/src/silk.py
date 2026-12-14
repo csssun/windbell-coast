@@ -124,7 +124,7 @@ def couture(c,skirt,patch,gold,base,trim):
     # Each train has an independent cut. L denotes the vertical fall, x the
     # final lateral centre, w the cloth width at the hem before shaping.
     def train(s,L,x,w,col,motif,cut='point',layer=0,wave=0):
-        L*=[1.09,.88,1.08,1.03,.92,.58,1.05,.89,1.31,1.03,1.07,.94,1.06,.49,.84,.97][k]
+        L*=[.958,.88,1.08,1.03,.92,.58,1.05,.89,1.31,1.03,1.07,.94,1.06,.49,.84,.97][k]
         b='tail.'+('L' if s==1 else 'R')
         def P(u,v,d=0):
             a=2*u-1
@@ -188,8 +188,8 @@ def couture(c,skirt,patch,gold,base,trim):
             train(s,.684,.12,.22,deep,'stars','coat')
             train(s,.43,.175,.125,mid,'eclipse','round',1)
         elif k==3:
-            train(s,.586,.105,.196,light,'ice','coat')
-            if s==1:train(s,.747,.142,.125,mid,'grain','point',1,.056)
+            train(s,.464,.092,.171,0x8bb7e3,'ice','coat')
+            if s==1:train(s,.518,.122,.106,0x638bc5,'ice','point',1,.014)
         elif k==4:
             for j in range(4):
                 train(s,.791-j*.071,.048+j*.075,.109,(dark,mid,light,mid)[j],'wing' if j else 'sun','blade',j)
@@ -203,8 +203,8 @@ def couture(c,skirt,patch,gold,base,trim):
             train(s,.784,.135,.275,dark,'helm','coat')
             train(s,.533,.187,.138,mid,'plate','slant',1)
         elif k==8:
-            train(s,.54,.157,.184,mid,'fern','round',0,-.035)
-            train(s,.427,.1,.104,light,'leaf','blade',1)
+            train(s,.502,.151,.161,0x8dd6a6,'fern','point',0,-.017)
+            train(s,.451,.127,.121,0xc6e8ae,'leaf','blade',1)
         elif k==9:
             train(s,.59-.172*s,.17,.11,mid if s<0 else deep,'flame','band',0,-.063)
             if s==-1:train(s,.552,.118,.192,deep,'flame','swallow',1,.032)
@@ -221,11 +221,82 @@ def couture(c,skirt,patch,gold,base,trim):
             train(s,.38,.135,.145,mid,'plate','slant')
         elif k==14:
             for j in range(4):
-                train(s,.81-.108*j+.029*s,.049+.075*j,.124,(dark,mid,0xff6732,0xffaa43)[j],'plume','blade',j,-.013)
+                train(s,.729-.060*j+.022*s,.058+.065*j,.113,(0x9c1c19,mid,0xf64817,0xff972e)[j],'plume','blade',j,-.021)
         elif k==15:
             train(s,.765,.117,.208,deep,'eclipse','coat')
             train(s,.49,.18,.144,mid,'stars','round',1,-.052)
 
+    # Overlapping pointed layers over the continuous back train. Each
+    # paired row is folded toward the centre spine and bound to the train.
+    # Length and taper are independent of the short apron at the front.
+    if k in (0,2,3,4,6,8,10,12,14,15):
+        span={3:.448,0:.602,2:.655,4:.655,6:.505,8:.541,10:.762,12:.595,14:.548,15:.64}[k]
+        tint={3:0x4773b1,0:0x345998,2:0x783f9e,4:0xf7b643,6:0xdb486d,8:0x50916a,
+              10:0x265fba,12:0x674997,14:0xc9281b,15:0x63277b}[k]
+        count=4 if k in (0,4,10,14) else 3
+        for s in (-1,1):
+            bone='tail.'+('L' if s>0 else 'R')
+            for j in range(count):
+                q=j/(count-1)
+                fall=span*(1-.53*q)
+                width=(.219+.028*sin(pi*q))*(.90 if k in (8,14) else 1)
+                def shingle(u,v,d=0):
+                    a=abs(u-.33)
+                    x=(.004+.095*u)*(1-v)+width*u*v+.009*sin(pi*v)*sin(tau*u)
+                    z=1.002-fall*v+v**3*(.135*u**1.13+.004*sin(u*pi*3))
+                    y=.112+(.193+.016*q)*v+.035*sin(pi*v)+.014*v*sin(3*pi*u)+d
+                    if k in (3,8,14):
+                        y=.102+(.098+.007*q)*v+.019*sin(pi*v)+.010*v*sin(3*pi*u)+d
+                    if k==3:
+                        z+=.037*v**2*u
+                        x*=.87
+                    if k==8:
+                        z+=.045*v**3*sin(pi*u)**2
+                    if k==14:
+                        z+=.058*u*v**2-.027*v**4*sin(3*pi*u)
+                    return s*x,y,z
+                color=mix(tint,light,.05+.12*(1-q))
+                if k==3:color=mix(0x3862a1,0xb3d7f5,.76-.63*q)
+                if k==8:color=mix(0x156949,0xb3edbd,.80-.60*q)
+                if k==14:color=mix(0x94151b,0xfa5d18,.91-.77*q)
+                patch('Layered train',lambda u,v:shingle(u if s>0 else 1-u,v),20,24,color,bone)
+                for h,col in ((.991,gold),(.967,mix(tint,light,.64))):
+                    seam('Scalloped piping',lambda u:shingle(u,h,.002),col,bone,.0019,30)
+                seam('Feather rib',lambda v:shingle(.33+.12*sin(pi*v),.48+.51*v,.003),gold,bone,.0016,20)
+                stone(shingle(.33,.95,.005),gem,bone,.006)
+    # Continuous quarter-circle gores connecting the back train to the hip.
+    # The inner edge folds forward as the fabric drops toward the ankles.
+    if k in (0,3,4,8,10,14):
+        fall={3:.435,8:.562,14:.551,0:.559,4:.658,10:.801}[k]
+        shell={3:0x537cbc,8:0x75c695,14:0xc42a16,0:0x4067ac,4:0xea9a2f,10:0x244db3}[k]
+        for s in (-1,1):
+            bone='tail.'+('L' if s>0 else 'R')
+            for j in range(3):
+                def gore(u,v,d=0):
+                    r=v**.82
+                    angle=.39+.99*u+.16*sin(2.5*pi*v)*(1-u)
+                    width=.128+.089*sin(v*pi*.89)+.006*j
+                    depth=.102+.092*r+.008*j
+                    ripple=sin(pi*(3*u+1.62*v))*(.003+.016*v)
+                    if k in (3,8,14):
+                        angle=.51+.93*u+.09*sin(2*pi*v)*(1-u)
+                        width=.126+(.052 if k==3 else .088)*sin(v*pi*.86)+.007*j
+                        depth=.085+.057*r+.004*j
+                    x=(width+ripple+d)*cos(angle)+v*.043
+                    y=(depth+ripple+d)*sin(angle)+v*(.02-.064*(1-u))
+                    z=1.003-v*fall*(1-.237*j)+v**2*(.15*(1-u)**2+.024*sin(3*pi*u))
+                    return s*x,y,z
+                dye=mix(shell,light,.17-.054*j)
+                if k==14:dye=(0xff8a12,0xef491b,0xbe201c)[j]
+                if k==8:dye=(0x9ddfa8,0x6bc8a0,0x388659)[j]
+                patch('Waterfall gore',lambda u,v:gore(u if s>0 else 1-u,v),22,27,dye,bone)
+                for v,col in ((.991,gold),(.969,mix(shell,light,.78))):
+                    seam('Gore hem',lambda t:gore(t,v,.003),col,bone,.0022,30)
+                seam('Bias piping',lambda t:gore(.008,t,.002),gold,bone,.002,30)
+                if not j:
+                    x,y,z=gore(.51,.997)
+                    stitch('Pendant cord',[(x,y,z),(x,y,z-.047)],gold,bone,.0017)
+                    stone((x,y,z-.048),gem,bone,.009)
     # Fitted secondary apron shapes. The hem follows the pleated base cut.
     def apron(t,width,length,col,motif,shape='kite',layer=0):
         def P(u,v,d=0):
@@ -242,8 +313,8 @@ def couture(c,skirt,patch,gold,base,trim):
         for a in (.02,.98):seam('Rolled side',lambda v:P(a,v,.0025),gold,hip,.0018,23)
         for v in (.92,.985):seam('Raised border',lambda u:P(u,v,.002),gold if v>.94 else mix(col,light,.54),hip,.0022,30)
         if motif and not crest:embroider(P,hip,motif)
-    if k==0:apron(-.75,1.56,.729,mid,'chime','bias')
-    if k==1:apron(-.23,1.62,.776,0x50363b,'plate','flat')
+    if k==0:apron(-.75,1.76,.79,mid,'chime','bias')
+    if k==1:apron(-.23,1.62,.776,0x90362f,'plate','flat')
     if k==2:
         for s in (-1,1):apron(s*.83,1.36,.75,deep,'stars','kite')
     if k==3:apron(-.42,1.63,.76,deep,'ice','bias')
@@ -252,7 +323,7 @@ def couture(c,skirt,patch,gold,base,trim):
             apron(j*.67,.772,.85-.123*abs(j),deep if j==0 else mid if j%2 else light,'wing' if j else 'sun')
     if k==5:
         for j in range(-1,2):apron(j*.93,.941,.76+.059*j,mid if j else deep,'leaf','petal')
-    if k==6:apron(-.446,1.904,.727,mid,'sakura','bias')
+    if k==6:apron(-.446,2.014,.80,mid,'sakura','bias')
     if k==7:
         for s in (-1,1):apron(s*1.02,.872,.797,dark,'helm')
     if k==8:

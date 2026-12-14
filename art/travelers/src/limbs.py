@@ -26,7 +26,7 @@ def build(c):
     gold={2:0xd9d4ff,3:0xc2eeff,5:0xb8d967,11:0xbb7935,13:0xd2ab81}.get(k,gold)
     boot={3:0x628bb3,5:0x543625,6:0x9a233d,7:0x152031,8:0x65503d,9:0x462223,10:0x204273,11:0x602e1d,12:0x24233d,13:0x34282b,14:0x932820}.get(k,boot)
     hose={4:c.skin,6:0xfffaf6,8:c.skin,9:c.skin,11:0x573029,14:mix(c.skin,c.white,.06)}.get(k,hose)
-    width={1:1.21,3:1.22,6:1.,7:1.04,9:.98,12:.96,13:1.28,15:.97}.get(k,width)
+    width={1:1.21,3:1.08,6:1.,7:1.04,9:.98,12:.96,13:1.28,15:.97}.get(k,width)
     lift={6:17,8:22,12:26,13:13,14:39}.get(k,lift)
     for side,suffix in ((1,'.L'),(-1,'.R')):
         def point(x,y,z):return (side*x*.001,y*.001,z*.001)
@@ -123,6 +123,10 @@ def build(c):
         shape('Hose','thigh' ,thigh,hose)
         shape('Hose','shin',calf,hose)
         hem=(613 if c.male else 776)+(c.slot%3)*9
+        if k==3:
+            hem=711
+            panel('Ice cuff','thigh',thigh,hem-6,hem+8,0x517194,5)
+            panel('Ice binding','thigh',thigh,hem+6,hem+10,gold,6)
         panel('Breeches','thigh',thigh,hem,898,dark,3)
         if k in (1,2,3,5,7,8,11,12,13,14,15):
             top={1:292,2:419 if side==1 else 193,3:328,5:192,7:454,8:210,11:258,12:458,13:395,14:331,15:374}[k]
@@ -327,7 +331,10 @@ def build(c):
             for z,a in [(1132,.6),(1089,-.14),(1019,.71),(990,-.23)]:
                 jewel('upperarm' if z>1055 else 'elbow',upper if z>1055 else lower,z,7,a,4)
         if k==3:
-            puff('upperarm',upper,1078,1349,19,cloth)
+            puff('upperarm',upper,1078,1349,24,0xf3effb)
+            for a in [-1.12,-.58,0,.58,1.12]:
+                curve('Snow tuck','upperarm',upper,[(1078+t*271,a+.095*sin(t*pi)) for t in [v/22 for v in range(23)]],1.55,0xb1bdda,3)
+            panel('Ice bracelet','elbow',lower,1029,1047,0x49548c,7)
             puff('elbow',lower,842,1048,15,accent)
             winter('upperarm',upper,1195,21)
             winter('elbow',lower,862,20)
@@ -343,7 +350,12 @@ def build(c):
                 panel('Leather guard','elbow',lower,824,976,boot,7)
                 for z in (849,902,943):panel('Leather tie','elbow',lower,z,z+8,gold,10)
             else:
-                puff('elbow',lower,851,1022,26,cloth)
+                puff('elbow',lower,851,1022,36,0xeae6c8)
+                for h in [849,1020]:
+                    panel('Leaf band','elbow',lower,h-9,h+7,0x508461,7)
+                    panel('Fine wire','elbow',lower,h-2,h+2,gold,8)
+                for p in (-1,1):
+                    curve('Leaf tendril','upperarm',upper,[(1118+t*139,p*(.45+sin(5*t))) for t in [v/23 for v in range(24)]],3.5,0x378060,3.7)
             for j in range(5):
                 plume('upperarm',(225+j*5,-37+j*8,1237),16+j*8,10,-123+13*j,16,[accent,lining,gem][j%3])
         if k in (6,15):
@@ -390,6 +402,11 @@ def build(c):
                 a=j*tau/12
                 drop('Hour','elbow',310+27*sin(a),-71,919+27*cos(a),4,4,4,gold,6,4)
             tube('Hands',[point(296,-72,933),point(310,-72,919),point(325,-72,942)],.0023,gold,'elbow'+suffix,6)
+        if k==14:
+            for z in (835,852,916):
+                panel('Phoenix band','elbow',lower,z,z+9,gold,4)
+            for offset in [-.6,.6]:
+                curve('Phoenix border','shin',calf,[(113+t*206,offset+.27*sin(pi*t)) for t in [v/24 for v in range(25)]],2.4,gold,7)
         if k in (12,14):
             for j in range(5):
                 plume('upperarm',(239,-11,1170+j*14),57+j*11,28,154-j*28,17,[accent,gem,lining,accent,gold][j])
