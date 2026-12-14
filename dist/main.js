@@ -183,7 +183,7 @@ function use(){
   if(field.strike(a)){casting=.44;slot=3;shake=.026}
   return
  }
- if(a.key[0]==='d')return changeRoom(+a.key[1])
+ if(a.key[0]==='d')return changeRoom(+a.key.slice(1))
  if(a.key[0]==='x')return changeRoom(-1)
  unlockView();state='speech';keys={};padX=padY=0;$('#hud').style.visibility='hidden'
  $('#toast').style.opacity=0;adv.open(a);chime(687,.18)

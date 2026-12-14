@@ -1,3 +1,4 @@
+import {districts} from './districts.js'
 import {halls} from './halls.js'
 import {anchors,expansion,approach,outside,roadReserve,horizon} from './archipelago.js'
 import {causeway,deck} from './causeway.js'
@@ -105,6 +106,14 @@ export async function world(scene,cpu){
        abs(u-2.35)<.44+pad&&abs(v-6.65)<1.12+pad||
        abs(u+4)<.44+pad&&abs(v-1)<2.12+pad||
        abs(u-3.98)<.44+pad&&abs(v+.8)<1.12+pad)return true
+   }
+   for(const [,,a,b] of districts){
+    const u=x-a,v=z-b
+    if(abs(u)>7||abs(v)>11)continue
+    if(abs(u)<3.96+pad&&abs(v)<3.13+pad)return true
+    if(hypot(u+4,v-6)<1.21+pad||hypot(u-4,v-6)<1.13+pad)return true
+    if(abs(abs(u)-5)<.46+pad&&abs(v)<2.9+pad)return true
+    if(abs(abs(u)-2.02)<.18+pad&&abs(v-7.86)<.21+pad)return true
    }
    if(atlas&&atlas.blocked(x,z,y,pad))return true
    if(x*x+z*z>130*130)return false

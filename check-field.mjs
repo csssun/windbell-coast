@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {registerHooks} from 'node:module'
@@ -17,6 +18,7 @@ const {adventure}=await import('./dist/adventure.js')
 const {GLTFLoader}=await import('./dist/GLTFLoader.js')
 // Load the same town collision meshes as the game, without an HTTP server.
 globalThis.self=globalThis
+globalThis.fetch=async url=>new Response(await readFile(fileURLToPath(url)))
 globalThis.window={addEventListener(){}}
 globalThis.document={body:{classList:{toggle(){}}},createElement:()=>({}),querySelector:()=>({append(){},addEventListener(){}})}
 GLTFLoader.prototype.loadAsync=async function(file){
@@ -87,22 +89,22 @@ for(const cpu of [true,false]){
  }
  // Walk from each region hub, then flood-fill each room using the gameplay
  // collision and nearest-interaction functions (including competing prompts).
- for(let i=0;i<6;i++){
+ for(let i=0;i<14;i++){
   const door=adv.locations.get('d'+i)
   if(i>=3){
-   reach(i+6,door.out.x,door.out.z,'route '+door.title)
+   reach(i<6?i+6:i-5,door.out.x,door.out.z,'route '+door.title)
    pos.copy(door.out)
    assert.equal(adv.nearest(),door)
-   const site=adv.locations.get('b'+(i+9))
-   reach(i+6,site.p.x,site.p.z,site.title)
-   pos.copy(site.p);pos.z+=1.5
+   const site=adv.locations.get('b'+(i<6?i+9:31+5*(i-6)))
+   reach(i<6?i+6:i-5,site.p.x,site.p.z,site.title)
+   pos.copy(site.p);pos.z+=1.85
    assert.ok(clear(pos.x,pos.z,land.floorY(pos.x,pos.z)))
    assert.equal(adv.nearest(),site)
   }
   const hero=new T.Group()
   adv.switchRoom(i,hero)
   const targets=new Set([...adv.locations.values()].filter(a=>a.inside===i))
-  assert.equal(targets.size,5)
+  assert.equal(targets.size,8)
   const start=pos.clone(),queue=[[0,0]],seen=new Set()
   while(queue.length&&targets.size){
    const [u,v]=queue.pop(),key=u+','+v
@@ -118,7 +120,7 @@ for(const cpu of [true,false]){
   assert.ok(pos.equals(door.out))
   scene.remove(hero)
  }
- console.log('Six halls: 30 reachable prompts and 3 field stations, CPU =',cpu)
+ console.log('14 halls: 112 reachable prompts and 11 field stations, CPU =',cpu)
  for(const {id,p,area} of nodes){
   assert.ok(p.y>=.65&&!land.blocked(p.x,p.z,-50,1.2),id)
   reach(area,p.x,p.z,id)
