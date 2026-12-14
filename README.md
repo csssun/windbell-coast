@@ -17,7 +17,7 @@
 | 白羽原 | 云帆社 | 风车 |
 | 珊瑚屿 | 潮音屋 | 珊瑚 |
 
-[十二境游戏截图、Blender 工程与像素对照](art/voyage/README.md)
+[十二境像素对照、截图与 Blender 工程重建方法](art/voyage/README.md)
 
 运行时加载 `dist/voyage.glb.gz`。原有任务和存档编号保留。新馆和任务均独立于抽卡及角色等级。
 

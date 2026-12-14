@@ -1,0 +1,398 @@
+[
+  {
+    "name": "霜钟驿",
+    "view": "far",
+    "file": "game/r0-far.jpg",
+    "reference": "a3181870b24405a20540fc9f4d5f84def7057338282e138034bf6ea1e325ae40",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 75.172
+  },
+  {
+    "name": "霜钟驿",
+    "view": "mid",
+    "file": "game/r0-mid.jpg",
+    "reference": "a3181870b24405a20540fc9f4d5f84def7057338282e138034bf6ea1e325ae40",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 77.188
+  },
+  {
+    "name": "霜钟驿",
+    "view": "near",
+    "file": "game/r0-near.jpg",
+    "reference": "a3181870b24405a20540fc9f4d5f84def7057338282e138034bf6ea1e325ae40",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 69.901
+  },
+  {
+    "name": "霜钟驿",
+    "view": "cycles",
+    "file": "hall0.jpg",
+    "reference": "a3181870b24405a20540fc9f4d5f84def7057338282e138034bf6ea1e325ae40",
+    "pixels": 442368,
+    "exact": 2,
+    "mae": 65.634
+  },
+  {
+    "name": "日晷庭",
+    "view": "far",
+    "file": "game/r1-far.jpg",
+    "reference": "0f6ecb3e6c4a23a7c2c778f7c8a81335539819e813428e97c73bd8ff61c1ca3d",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 66.628
+  },
+  {
+    "name": "日晷庭",
+    "view": "mid",
+    "file": "game/r1-mid.jpg",
+    "reference": "0f6ecb3e6c4a23a7c2c778f7c8a81335539819e813428e97c73bd8ff61c1ca3d",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 70.189
+  },
+  {
+    "name": "日晷庭",
+    "view": "near",
+    "file": "game/r1-near.jpg",
+    "reference": "0f6ecb3e6c4a23a7c2c778f7c8a81335539819e813428e97c73bd8ff61c1ca3d",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 65.781
+  },
+  {
+    "name": "日晷庭",
+    "view": "cycles",
+    "file": "hall1.jpg",
+    "reference": "0f6ecb3e6c4a23a7c2c778f7c8a81335539819e813428e97c73bd8ff61c1ca3d",
+    "pixels": 442368,
+    "exact": 1,
+    "mae": 62.111
+  },
+  {
+    "name": "莲灯舫",
+    "view": "far",
+    "file": "game/r2-far.jpg",
+    "reference": "5ad273f5393b3273e4a511370e919b623510933504417570e97f5a1121d7839c",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 64.809
+  },
+  {
+    "name": "莲灯舫",
+    "view": "mid",
+    "file": "game/r2-mid.jpg",
+    "reference": "5ad273f5393b3273e4a511370e919b623510933504417570e97f5a1121d7839c",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 72.75
+  },
+  {
+    "name": "莲灯舫",
+    "view": "near",
+    "file": "game/r2-near.jpg",
+    "reference": "5ad273f5393b3273e4a511370e919b623510933504417570e97f5a1121d7839c",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 69.155
+  },
+  {
+    "name": "莲灯舫",
+    "view": "cycles",
+    "file": "hall2.jpg",
+    "reference": "5ad273f5393b3273e4a511370e919b623510933504417570e97f5a1121d7839c",
+    "pixels": 442368,
+    "exact": 0,
+    "mae": 64.926
+  },
+  {
+    "name": "千鸢舍",
+    "view": "far",
+    "file": "game/r3-far.jpg",
+    "reference": "6b690dada4a76cab82c0dddbc339ec46655ae86b7193e828b07b72c64b687b3c",
+    "pixels": 401868,
+    "exact": 1,
+    "mae": 66.539
+  },
+  {
+    "name": "千鸢舍",
+    "view": "mid",
+    "file": "game/r3-mid.jpg",
+    "reference": "6b690dada4a76cab82c0dddbc339ec46655ae86b7193e828b07b72c64b687b3c",
+    "pixels": 401868,
+    "exact": 2,
+    "mae": 68.246
+  },
+  {
+    "name": "千鸢舍",
+    "view": "near",
+    "file": "game/r3-near.jpg",
+    "reference": "6b690dada4a76cab82c0dddbc339ec46655ae86b7193e828b07b72c64b687b3c",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 62.453
+  },
+  {
+    "name": "千鸢舍",
+    "view": "cycles",
+    "file": "hall3.jpg",
+    "reference": "6b690dada4a76cab82c0dddbc339ec46655ae86b7193e828b07b72c64b687b3c",
+    "pixels": 442368,
+    "exact": 1,
+    "mae": 62.856
+  },
+  {
+    "name": "熔釉窑",
+    "view": "far",
+    "file": "game/r4-far.jpg",
+    "reference": "d14e956b4eca8c535aeddb601f05e8ec15e7fc05232cdb2fbd0fe2093f2881c9",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 71.92
+  },
+  {
+    "name": "熔釉窑",
+    "view": "mid",
+    "file": "game/r4-mid.jpg",
+    "reference": "d14e956b4eca8c535aeddb601f05e8ec15e7fc05232cdb2fbd0fe2093f2881c9",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 77.648
+  },
+  {
+    "name": "熔釉窑",
+    "view": "near",
+    "file": "game/r4-near.jpg",
+    "reference": "d14e956b4eca8c535aeddb601f05e8ec15e7fc05232cdb2fbd0fe2093f2881c9",
+    "pixels": 401868,
+    "exact": 2,
+    "mae": 57.769
+  },
+  {
+    "name": "熔釉窑",
+    "view": "cycles",
+    "file": "hall4.jpg",
+    "reference": "d14e956b4eca8c535aeddb601f05e8ec15e7fc05232cdb2fbd0fe2093f2881c9",
+    "pixels": 442368,
+    "exact": 1,
+    "mae": 58.836
+  },
+  {
+    "name": "鸣晶厅",
+    "view": "far",
+    "file": "game/r5-far.jpg",
+    "reference": "bde01edb27f7095b47d936417e22eb941a5415df4a33682eaee05ea4221a7a85",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 60.983
+  },
+  {
+    "name": "鸣晶厅",
+    "view": "mid",
+    "file": "game/r5-mid.jpg",
+    "reference": "bde01edb27f7095b47d936417e22eb941a5415df4a33682eaee05ea4221a7a85",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 64.152
+  },
+  {
+    "name": "鸣晶厅",
+    "view": "near",
+    "file": "game/r5-near.jpg",
+    "reference": "bde01edb27f7095b47d936417e22eb941a5415df4a33682eaee05ea4221a7a85",
+    "pixels": 401868,
+    "exact": 1,
+    "mae": 67.044
+  },
+  {
+    "name": "鸣晶厅",
+    "view": "cycles",
+    "file": "hall5.jpg",
+    "reference": "bde01edb27f7095b47d936417e22eb941a5415df4a33682eaee05ea4221a7a85",
+    "pixels": 442368,
+    "exact": 1,
+    "mae": 65.378
+  },
+  {
+    "name": "云帆社",
+    "view": "far",
+    "file": "game/r6-far.jpg",
+    "reference": "9f26bd04de4d8ecaa4370228dccaf015840a71b504550eb7f97129100dff8f80",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 72.555
+  },
+  {
+    "name": "云帆社",
+    "view": "mid",
+    "file": "game/r6-mid.jpg",
+    "reference": "9f26bd04de4d8ecaa4370228dccaf015840a71b504550eb7f97129100dff8f80",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 77.385
+  },
+  {
+    "name": "云帆社",
+    "view": "near",
+    "file": "game/r6-near.jpg",
+    "reference": "9f26bd04de4d8ecaa4370228dccaf015840a71b504550eb7f97129100dff8f80",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 71.127
+  },
+  {
+    "name": "云帆社",
+    "view": "cycles",
+    "file": "hall6.jpg",
+    "reference": "9f26bd04de4d8ecaa4370228dccaf015840a71b504550eb7f97129100dff8f80",
+    "pixels": 442368,
+    "exact": 0,
+    "mae": 69.196
+  },
+  {
+    "name": "潮音屋",
+    "view": "far",
+    "file": "game/r7-far.jpg",
+    "reference": "86fccfefbf33393464fde4b4f02192cebe080c2648ad332f9d53d751b6e28c31",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 87.1
+  },
+  {
+    "name": "潮音屋",
+    "view": "mid",
+    "file": "game/r7-mid.jpg",
+    "reference": "86fccfefbf33393464fde4b4f02192cebe080c2648ad332f9d53d751b6e28c31",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 80.802
+  },
+  {
+    "name": "潮音屋",
+    "view": "near",
+    "file": "game/r7-near.jpg",
+    "reference": "86fccfefbf33393464fde4b4f02192cebe080c2648ad332f9d53d751b6e28c31",
+    "pixels": 401868,
+    "exact": 2,
+    "mae": 68.225
+  },
+  {
+    "name": "潮音屋",
+    "view": "cycles",
+    "file": "hall7.jpg",
+    "reference": "86fccfefbf33393464fde4b4f02192cebe080c2648ad332f9d53d751b6e28c31",
+    "pixels": 442368,
+    "exact": 0,
+    "mae": 59.912
+  },
+  {
+    "name": "风笛旅店",
+    "view": "far",
+    "file": "game/r8-far.jpg",
+    "reference": "b05ee2415e42e9e8673e0e31acc1951eb8d8f0315886c54140429b4b226f32ed",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 66.848
+  },
+  {
+    "name": "风笛旅店",
+    "view": "mid",
+    "file": "game/r8-mid.jpg",
+    "reference": "b05ee2415e42e9e8673e0e31acc1951eb8d8f0315886c54140429b4b226f32ed",
+    "pixels": 401868,
+    "exact": 1,
+    "mae": 75.305
+  },
+  {
+    "name": "风笛旅店",
+    "view": "near",
+    "file": "game/r8-near.jpg",
+    "reference": "b05ee2415e42e9e8673e0e31acc1951eb8d8f0315886c54140429b4b226f32ed",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 66.861
+  },
+  {
+    "name": "竹露茶寮",
+    "view": "far",
+    "file": "game/r9-far.jpg",
+    "reference": "8d68c7aac050c56d69b39d521cee4f22fc62456a50dd71a34e88ff36044b17e4",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 62.233
+  },
+  {
+    "name": "竹露茶寮",
+    "view": "mid",
+    "file": "game/r9-mid.jpg",
+    "reference": "8d68c7aac050c56d69b39d521cee4f22fc62456a50dd71a34e88ff36044b17e4",
+    "pixels": 401868,
+    "exact": 2,
+    "mae": 72.419
+  },
+  {
+    "name": "竹露茶寮",
+    "view": "near",
+    "file": "game/r9-near.jpg",
+    "reference": "8d68c7aac050c56d69b39d521cee4f22fc62456a50dd71a34e88ff36044b17e4",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 58.183
+  },
+  {
+    "name": "赤轮粮坊",
+    "view": "far",
+    "file": "game/r10-far.jpg",
+    "reference": "db6fb511f6e51f8ad6ca8b89de774f1f74a805eca6e8599499f5d21f479b6a63",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 68.798
+  },
+  {
+    "name": "赤轮粮坊",
+    "view": "mid",
+    "file": "game/r10-mid.jpg",
+    "reference": "db6fb511f6e51f8ad6ca8b89de774f1f74a805eca6e8599499f5d21f479b6a63",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 73.253
+  },
+  {
+    "name": "赤轮粮坊",
+    "view": "near",
+    "file": "game/r10-near.jpg",
+    "reference": "db6fb511f6e51f8ad6ca8b89de774f1f74a805eca6e8599499f5d21f479b6a63",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 54.31
+  },
+  {
+    "name": "夜航星馆",
+    "view": "far",
+    "file": "game/r11-far.jpg",
+    "reference": "d6aa04c41c3591dee68eab56931a9596c739eda70b395d042875d705e75a9410",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 78.997
+  },
+  {
+    "name": "夜航星馆",
+    "view": "mid",
+    "file": "game/r11-mid.jpg",
+    "reference": "d6aa04c41c3591dee68eab56931a9596c739eda70b395d042875d705e75a9410",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 77.617
+  },
+  {
+    "name": "夜航星馆",
+    "view": "near",
+    "file": "game/r11-near.jpg",
+    "reference": "d6aa04c41c3591dee68eab56931a9596c739eda70b395d042875d705e75a9410",
+    "pixels": 401868,
+    "exact": 0,
+    "mae": 71.415
+  }
+]

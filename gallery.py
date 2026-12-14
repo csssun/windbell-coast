@@ -7,6 +7,7 @@ os.makedirs(out,exist_ok=True)
 args=sys.argv[sys.argv.index('--')+1:]
 samples,width=map(int,args[:2])
 scene=bpy.context.scene
+scene.render.use_stamp_filename=False
 scene.render.engine='CYCLES'
 scene.cycles.samples=samples
 scene.cycles.use_denoising=False
@@ -88,9 +89,10 @@ for i,name in enumerate(names):
  for s in [-1,1]:
   lights.append(point((x+2.45*s,3.5,1.5),86,(1,.5,.13),.45))
   lights.append(point((x+3.65*s,-1.72,2.26),85,(1,.61,.29),.51))
- scene.render.filepath=out+'/hall%d.png'%i
+ scene.render.filepath=out+'/hall%d.jpg'%i
  bpy.ops.render.render(write_still=True)
 if len(args)==2:
+ scene.render.filepath='//renders/hall7.jpg'
  for o in scene.objects:
   if o.type=='MESH':o.hide_render=False
  bpy.ops.wm.save_as_mainfile(filepath=out+'/Voyage.blend',compress=True)
